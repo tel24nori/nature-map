@@ -1,0 +1,25 @@
+name: iOS build check (unsigned, simulator)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: native
+        run: npm ci
+      - name: Capacitor sync
+        working-directory: native
+        run: npx cap sync ios
+      - name: Build for simulator (no signing)
+        working-directory: native/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
