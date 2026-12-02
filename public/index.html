@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>自然界隈マップ</title>
+<meta name="description" content="大学生のドライブ向け、関西の高原・夜景スポットマップ">
+<meta name="theme-color" content="#1b4332">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="自然界隈マップ">
+<link rel="stylesheet" href="../lib/leaflet.css">
+<style>
+:root{
+--green:#1b4332; --green2:#2d6a4f; --accent:#f59e0b; --bg:#0f1f18; --card:#ffffff;
+--ink:#14231b; --muted:#5b6b60; --line:#dfe7e1;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%; margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:#eef3ef; display:flex; flex-direction:column}
+header{background:var(--green); color:#fff; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; display:flex; align-items:center; gap:10px; z-index:1200}
+header h1{font-size:17px; margin:0; font-weight:700; letter-spacing:.02em; flex:1}
+.hbtn{background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:7px 13px; font-size:13px; cursor:pointer}
+.hbtn.active{background:#fff; color:var(--green); font-weight:700}
+main{flex:1; position:relative; overflow:hidden}
+/* ---- Map view ---- */
+#view-map{position:absolute; inset:0; display:flex; flex-direction:column}
+#map{flex:1; width:100%; z-index:1}
+.fab{position:absolute; right:14px; z-index:1100; width:48px; height:48px; border-radius:50%; border:none; box-shadow:0 3px 10px rgba(0,0,0,.3); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center}
+#btn-locate{bottom:96px; background:#fff; color:var(--green)}
+#btn-add{bottom:32px; background:var(--green2); color:#fff; font-size:26px}
+.pin-num{background:var(--green2); color:#fff; border:2px solid #fff; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pin-num.night{background:#31437c}
+.me-dot{background:#1a73e8; border:3px solid #fff; border-radius:50%; width:18px; height:18px; box-shadow:0 0 0 6px rgba(26,115,232,.25)}
+/* popup card on map */
+#map-sheet{position:absolute; left:10px; right:10px; bottom:10px; z-index:1050; background:#fff; border-radius:16px; box-shadow:0 6px 24px rgba(0,0,0,.28); padding:10px; display:none}
+#map-sheet.open{display:flex; gap:10px; align-items:center}
+#map-sheet img{width:74px; height:74px; object-fit:cover; border-radius:10px; background:#dfe7e1}
+#map-sheet.noimg{width:74px; height:74px; border-radius:10px; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700}
+#map-sheet h3{margin:0 0 3px; font-size:16px}
+#map-sheet p{margin:0; font-size:12px; color:var(--muted)}
+#map-sheet.go{margin-left:auto; background:var(--green2); color:#fff; border:none; border-radius:10px; padding:10px 12px; font-size:13px; white-space:nowrap; cursor:pointer}
+/* ---- List view ---- */
+#view-list{position:absolute; inset:0; overflow-y:auto; padding:12px 12px 110px; display:none}
+#view-list.open{display:block}
+.searchbar{display:flex; gap:8px; margin-bottom:10px}
+.searchbar input{flex:1; padding:11px 13px; border:1px solid var(--line); border-radius:12px; font-size:15px; background:#fff}
+.chips{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px}
+.chip{border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 13px; font-size:13px; cursor:pointer}
+.chip.active{background:var(--green); color:#fff; border-color:var(--green)}
+.rowline{display:flex; gap:8px; margin-bottom:12px}
+.rowline select{flex:1; padding:9px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:14px}
+.card{background:var(--card); border-radius:16px; overflow:hidden; margin-bottom:12px; box-shadow:0 2px 8px rgba(20,35,27,.08); display:flex; cursor:pointer}
+.card img,.card.noimg{width:104px; min-height:104px; object-fit:cover; background:#dfe7e1; flex-shrink:0}
+.card.noimg{background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700}
+.card.body{padding:11px 12px; flex:1; min-width:0}
+.card h3{margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:6px}
+.badge{font-size:11px; padding:2px 8px; border-radius:999px; background:#e7f2ea; color:var(--green2); font-weight:700; white-space:nowrap}
+.badge.night{background:#e4e9f7; color:#31437c}
+.card p{margin:2px 0; font-size:12.5px; color:var(--muted)}
+.favbtn{border:none; background:none; font-size:21px; cursor:pointer; color:#c8d2ca; padding:4px}
+.favbtn.on{color:var(--accent)}
+.dist{color:var(--green2); font-weight:700}
+.empty{text-align:center; color:var(--muted); padding:36px 10px; font-size:14px; line-height:1.7}
+/* ---- Overlays (detail / form) ---- */
+.overlay{position:fixed; inset:0; background:#f6f8f6; z-index:2000; overflow-y:auto; display:none}
+.overlay.open{display:block}
+.obar{position:sticky; top:0; background:var(--green); color:#fff; display:flex; align-items:center; gap:8px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; z-index:5}
+.obar h2{font-size:16px; margin:0; flex:1}
+.gallery{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; background:#0c1712; position:relative}
+.gallery img{width:100%; height:300px; object-fit:cover; scroll-snap-align:center; flex-shrink:0}
+.gallery.noimg{width:100%; height:190px; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:56px; font-weight:700}
+.gcount{position:absolute; right:12px; bottom:10px; background:rgba(0,0,0,.55); color:#fff; font-size:12px; padding:3px 10px; border-radius:999px}
+.dbody{padding:16px 16px 120px}
+.dbody h2{margin:0 0 4px; font-size:22px}
+.kv{display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14.5px}
+.kv b{width:64px; color:var(--muted); font-weight:600; flex-shrink:0}
+.actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:18px}
+.btn{border:none; border-radius:12px; padding:12px 16px; font-size:14.5px; cursor:pointer; text-decoration:none; display:inline-block; text-align:center}
+.btn.primary{background:var(--green2); color:#fff; font-weight:700}
+.btn.ghost{background:#fff; border:1px solid var(--line); color:var(--ink)}
+.btn.danger{background:#fff; border:1px solid #e5b4b4; color:#b3261e}
+/* form */
+form{padding:16px 16px 130px}
+label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 5px}
+input[type=text],input[type=number],select,textarea{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px; font-size:15px; background:#fff; font-family:inherit}
+textarea{min-height:74px; resize:vertical}
+.twocol{display:flex; gap:8px}.twocol>div{flex:1}
+.mini{font-size:12px; color:var(--muted); margin-top:5px; line-height:1.6}
+.photoprev{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+.photoprev figure{margin:0; position:relative}
+.photoprev img{width:76px; height:76px; object-fit:cover; border-radius:10px}
+.photoprev button{position:absolute; top:-7px; right:-7px; width:22px; height:22px; border-radius:50%; border:none; background:#b3261e; color:#fff; cursor:pointer; font-size:13px; line-height:1}
+.savebar{position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(env(safe-area-inset-bottom) + 12px); background:rgba(246,248,246,.95); z-index:2100; display:none}
+.savebar.open{display:block}
+.savebar.btn{width:100%; padding:15px; font-size:16px}
+/* map pick mode */
+#pickbar{position:fixed; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:3000; display:none; gap:8px}
+#pickbar.open{display:flex}
+#pickbar.btn{flex:1; box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#crosshair{position:fixed; left:50%; top:50%; transform:translate(-50%,-100%); z-index:2900; font-size:34px; display:none; pointer-events:none}
+#crosshair.open{display:block}
+#toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:rgba(15,25,20,.92); color:#fff; padding:10px 18px; border-radius:999px; font-size:13.5px; z-index:4000; display:none; white-space:nowrap}
+.hidden{display:none!important}
+#btn-add{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>🌲 自然界隈マップ</h1>
+<button class="hbtn active" id="tab-map">マップ</button>
+<button class="hbtn" id="tab-list">リスト</button>
+</header>
+
+<main>
+<!-- Map view -->
+<section id="view-map">
+<div id="map"></div>
+<button class="fab" id="btn-locate" title="現在地">◎</button>
+<button class="fab" id="btn-add" title="スポットを追加">＋</button>
+<div id="map-sheet"></div>
+</section>
+
+<!-- List view -->
+<section id="view-list">
+<div class="searchbar">
+<input type="text" id="q" placeholder="スポット名・場所で検索">
+</div>
+<div class="chips" id="cat-chips">
+<button class="chip active" data-cat="すべて">すべて</button>
+<button class="chip" data-cat="高原">高原</button>
+<button class="chip" data-cat="夜景">夜景</button>
+<button class="chip" data-cat="その他">その他</button>
+<button class="chip" data-cat="お気に入り">★ お気に入り</button>
+</div>
+<div class="rowline">
+<select id="pref-sel"><option value="">府県：すべて</option></select>
+<select id="sort-sel">
+<option value="new">並び替え：新着順</option>
+<option value="near">並び替え：近い順</option>
+<option value="name">並び替え：名前順</option>
+</select>
+</div>
+<button class="btn ghost" id="btn-locate2" style="width:100%; margin-bottom:12px">◎ 現在地を取得して距離を表示</button>
+<div id="cards"></div>
+</section>
+</main>
+
+<!-- Detail overlay -->
+<div class="overlay" id="detail">
+<div class="obar">
+<button class="hbtn" id="detail-back">← 戻る</button>
+<h2>スポット詳細</h2>
+<button class="hbtn" id="detail-fav">☆</button>
+<button class="hbtn" id="detail-share">共有</button>
+</div>
+<div class="gallery" id="detail-gallery"></div>
+<div class="dbody" id="detail-body"></div>
+</div>
+
+<!-- Form overlay -->
+<div class="overlay" id="formview">
+<div class="obar">
+<button class="hbtn" id="form-cancel">← 戻る</button>
+<h2 id="form-title">スポットを追加</h2>
+</div>
+<form id="spot-form">
+<label>スポット名 *</label>
+<input type="text" id="f-name" required placeholder="例：砥峰高原">
+<label>カテゴリ</label>
+<select id="f-cat">
+<option>高原</option><option>夜景</option><option>その他</option>
+</select>
+<div class="twocol">
+<div><label>府県</label>
+<select id="f-pref">
+<option value="">未選択</option><option>大阪府</option><option>京都府</option><option>兵庫県</option>
+<option>奈良県</option><option>滋賀県</option><option>和歌山県</option><option>その他</option>
+</select></div>
+<div><label>住所・エリア</label><input type="text" id="f-addr" placeholder="例：神崎郡神河町"></div>
+</div>
+<div class="twocol">
+<div><label>緯度</label><input type="number" step="any" id="f-lat" placeholder="35.1534"></div>
+<div><label>経度</label><input type="number" step="any" id="f-lng" placeholder="134.6919"></div>
+</div>
+<p class="mini">座標があると地図にピンが立ちます。
+<a href="#" id="pick-on-map">地図で選ぶ</a> ／ <a href="#" id="use-myloc">現在地を使う</a> ／
+<a id="coord-lookup" href="https://www.google.com/maps" target="_blank" rel="noopener">Googleマップで座標を調べる</a>
+</p>
+<div class="twocol">
+<div><label>駐車場</label><input type="text" id="f-parking" placeholder="例：あり（有料）"></div>
+<div><label>料金</label><input type="text" id="f-fee" placeholder="例：無料"></div>
+</div>
+<label>見頃・ベストシーズン</label>
+<input type="text" id="f-season" placeholder="例：10〜11月（ススキ）">
+<label>メモ</label>
+<textarea id="f-memo" placeholder="道の様子、注意点など"></textarea>
+<label>写真（最大4枚）</label>
+<input type="file" id="f-photos" accept="image/*" multiple>
+<div class="photoprev" id="photo-prev"></div>
+</form>
+</div>
+<div class="savebar" id="savebar"><button class="btn primary" id="form-save">保存する</button></div>
+
+<div id="crosshair">📍</div>
+<div id="pickbar">
+<button class="btn ghost" id="pick-cancel">やめる</button>
+<button class="btn primary" id="pick-ok">この位置に決定</button>
+</div>
+<div id="toast"></div>
+
+<script src="../lib/leaflet.js"></script>
+<script>
+(function(){
+"use strict";
+var LS_SPOTS='shizen-map-spots-v1', LS_FAVS='shizen-map-favs-v1', LS_INIT='shizen-map-init-v1';
+var SEED=[
+{id:'seed-tonomine', name:'砥峰高原', category:'高原', prefecture:'兵庫県', address:'神崎郡神河町川上801', lat:35.1534, lng:134.6919, parking:'あり（秋季のみ有料：乗用車500円）', fee:'無料', season:'ススキ：9月下旬〜11月上旬（黄金色は10月中旬〜下旬）', memo:'標高約900mのススキ草原。映画・ドラマのロケ地。一周コース約3.1km。冬季（12月〜3月下旬）は積雪で通行止め', photos:['../photos/tonomine-1.jpg','../photos/tonomine-2.jpg'], createdAt:1},
+{id:'seed-soni', name:'曽爾高原', category:'高原', prefecture:'奈良県', address:'宇陀郡曽爾村太良路', lat:34.5179, lng:136.1604, parking:'あり（野口駐車場：普通車800円・終日）', fee:'無料', season:'ススキ：10月上旬〜11月下旬', memo:'約40haのススキ草原。夕暮れは金色に染まる。秋の土日祝は駐車場が大混雑（待ち時間が出ることも）。秋は「山灯り」イベントあり', photos:['../photos/soni-1.jpg','../photos/soni-2.jpg'], createdAt:2}
+];
+function loadSpots(){
+if(!localStorage.getItem(LS_INIT)){
+localStorage.setItem(LS_SPOTS, JSON.stringify(SEED));
+localStorage.setItem(LS_INIT,'1');
+}
+var list;
+try{ list=JSON.parse(localStorage.getItem(LS_SPOTS)||'[]');}catch(e){ list=[];}
+// 既存データの初期スポットで空欄の項目を補う（移行処理）
+var changed=false;
+list.forEach(function(s){
+  SEED.forEach(function(seed){
+    if(s.id!==seed.id) return;
+    if((!s.photos||!s.photos.length) && seed.photos.length){ s.photos=seed.photos.slice(); changed=true; }
+    ['address','parking','fee','season','memo'].forEach(function(k){
+      if(!s[k] && seed[k]){ s[k]=seed[k]; changed=true; }
+    });
+  });
+});
+if(changed) saveSpots(list);
+return list;
+}
+function saveSpots(s){ localStorage.setItem(LS_SPOTS, JSON.stringify(s));}
+function loadFavs(){ try{ return JSON.parse(localStorage.getItem(LS_FAVS)||'[]');}catch(e){ return [];}}
+function saveFavs(f){ localStorage.setItem(LS_FAVS, JSON.stringify(f));}
+var spots=loadSpots(), favs=loadFavs();
+var myLoc=null, curCat='すべて', curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
+
+function $(id){ return document.getElementById(id);}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(function(){t.style.display='none';},2400);}
+function haversine(a,b,c,d){ var R=6371, rad=Math.PI/180, dLat=(c-a)*rad, dLng=(d-b)*rad;
+var h=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(dLng/2)*Math.sin(dLng/2);
+return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));}
+function distOf(s){ if(!myLoc||s.lat==null||s.lng==null) return null; return haversine(myLoc.lat,myLoc.lng,s.lat,s.lng);}
+function distText(s){ var d=distOf(s); if(d==null) return ''; return '現在地から約 '+(d<10? d.toFixed(1): Math.round(d))+' km';}
+function isFav(id){ return favs.indexOf(id)>=0;}
+function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else favs.push(id); saveFavs(favs);}
+
+/* ---------- Map ---------- */
+var map=null;
+try{
+  map=L.map('map').setView([34.85,135.75],8);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
+}catch(e){
+  // Leafletが読み込めない環境では地図なしで他機能を動かす
+  map={ setView:function(){return this;}, on:function(){}, getCenter:function(){return {lat:34.85,lng:135.75};},
+        invalidateSize:function(){}, removeLayer:function(){}, getZoom:function(){return 8;} };
+  $('map').innerHTML='<div style="padding:30px 18px; color:#5b6b60; font-size:14px; line-height:1.8">地図を表示できませんでした。<br>リスト表示からスポットを確認できます。</div>';
+}
+var markers={};
+var meMarker=null;
+function pinIcon(s, idx){
+return L.divIcon({className:'', html:'<div class="pin-num'+(s.category==='夜景'?' night':'')+'">'+(idx+1)+'</div>', iconSize:[30,30], iconAnchor:[15,15]});
+}
+function renderMarkers(){
+if(!window.L) return;
+Object.keys(markers).forEach(function(k){ map.removeLayer(markers[k]);});
+markers={};
+spots.forEach(function(s,i){
+if(s.lat==null||s.lng==null) return;
+var m=L.marker([s.lat,s.lng],{icon:pinIcon(s,i)}).addTo(map);
+m.on('click', function(){ showMapSheet(s);});
+markers[s.id]=m;
+});
+}
+function showMapSheet(s){
+curSpot=s;
+var sh=$('map-sheet');
+var d=distText(s);
+sh.innerHTML=(s.photos&&s.photos.length? '<img src="'+s.photos[0]+'" alt="">': '<div class="noimg">'+esc(s.name.charAt(0))+'</div>')
++'<div><h3>'+esc(s.name)+'</h3><p>'+esc(s.category)+'・'+esc(s.prefecture)+(s.address?' '+esc(s.address):'')
++(d? '<br><span class="dist">'+d+'</span>':'')+'</p></div>'
++'<button class="go" id="sheet-go">詳細を見る</button>';
+sh.classList.add('open');
+$('sheet-go').addEventListener('click', function(){ openDetail(s.id);});
+}
+map.on('click', function(){ $('map-sheet').classList.remove('open');});
+
+/* ---------- Geolocation ---------- */
+function locate(fly){
+if(!navigator.geolocation){ toast('この端末では現在地が使えません'); return;}
+toast('現在地を取得中…');
+navigator.geolocation.getCurrentPosition(function(p){
+myLoc={lat:p.coords.latitude, lng:p.coords.longitude};
+if(window.L){
+if(meMarker) map.removeLayer(meMarker);
+meMarker=L.marker([myLoc.lat,myLoc.lng],{icon:L.divIcon({className:'', html:'<div class="me-dot"></div>', iconSize:[18,18], iconAnchor:[9,9]})}).addTo(map);
+}
+if(fly) map.setView([myLoc.lat,myLoc.lng], Math.max(map.getZoom(),11));
+toast('現在地を取得しました');
+renderList();
+if(curSpot) showMapSheet(curSpot);
+}, function(){ toast('現在地を取得できませんでした');}, {enableHighAccuracy:true, timeout:10000});
+}
+$('btn-locate').addEventListener('click', function(){ locate(true);});
+$('btn-locate2').addEventListener('click', function(){ locate(false);});
+
+/* ---------- Views ---------- */
+function showView(v){
+$('tab-map').classList.toggle('active', v==='map');
+$('tab-list').classList.toggle('active', v==='list');
+$('view-map').style.display = v==='map'? 'flex':'none';
+$('view-list').classList.toggle('open', v==='list');
+if(v==='map') setTimeout(function(){ map.invalidateSize();},50);
+}
+$('tab-map').addEventListener('click', function(){ showView('map');});
+$('tab-list').addEventListener('click', function(){ showView('list');});
+
+/* ---------- List ---------- */
+function filteredSpots(){
+var q=$('q').value.trim();
+var pref=$('pref-sel').value;
+var list=spots.filter(function(s){
+if(curCat==='お気に入り' &&!isFav(s.id)) return false;
+if(curCat!=='すべて' && curCat!=='お気に入り' && s.category!==curCat) return false;
+if(pref && s.prefecture!==pref) return false;
+if(q && (s.name+' '+(s.prefecture||'')+' '+(s.address||'')+' '+(s.memo||'')).indexOf(q)<0) return false;
+return true;
+});
+var sort=$('sort-sel').value;
+if(sort==='name') list.sort(function(a,b){ return a.name.localeCompare(b.name,'ja');});
+else if(sort==='near') list.sort(function(a,b){ var da=distOf(a), db=distOf(b); if(da==null) return 1; if(db==null) return -1; return da-db;});
+else list.sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0);});
+return list;
+}
+function renderPrefOptions(){
+var sel=$('pref-sel'), cur=sel.value, prefs={};
+spots.forEach(function(s){ if(s.prefecture) prefs[s.prefecture]=1;});
+sel.innerHTML='<option value="">府県：すべて</option>'+Object.keys(prefs).sort().map(function(p){ return '<option'+(p===cur?' selected':'')+'>'+esc(p)+'</option>';}).join('');
+}
+function renderList(){
+renderPrefOptions();
+var list=filteredSpots(), box=$('cards');
+if(!list.length){ box.innerHTML='<div class="empty">スポットがありません。<br>右下の ＋ から追加できます。</div>'; return;}
+box.innerHTML=list.map(function(s){
+var d=distText(s);
+return '<div class="card" data-id="'+s.id+'">'
++(s.photos&&s.photos.length? '<img src="'+s.photos[0]+'" alt="">': '<div class="noimg">'+esc(s.name.charAt(0))+'</div>')
++'<div class="body"><h3>'+esc(s.name)+' <span class="badge'+(s.category==='夜景'?' night':'')+'">'+esc(s.category)+'</span></h3>'
++'<p>'+esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
++(s.parking? '<p>駐車場：'+esc(s.parking)+'</p>':'')
++(d? '<p class="dist">'+d+'</p>':'')
++'</div><button class="favbtn'+(isFav(s.id)?' on':'')+'" data-fav="'+s.id+'">★</button></div>';
+}).join('');
+Array.prototype.forEach.call(box.querySelectorAll('.card'), function(el){
+el.addEventListener('click', function(){ openDetail(el.getAttribute('data-id'));});
+});
+Array.prototype.forEach.call(box.querySelectorAll('[data-fav]'), function(el){
+el.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(el.getAttribute('data-fav')); renderList();});
+});
+}
+$('q').addEventListener('input', renderList);
+$('pref-sel').addEventListener('change', renderList);
+$('sort-sel').addEventListener('change', function(){
+if(this.value==='near' &&!myLoc){ toast('まず現在地を取得します'); locate(false);}
+renderList();
+});
+$('cat-chips').addEventListener('click', function(e){
+if(e.target.tagName!=='BUTTON') return;
+curCat=e.target.getAttribute('data-cat');
+Array.prototype.forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('active', c===e.target);});
+renderList();
+});
+
+/* ---------- Detail ---------- */
+function openDetail(id){
+var s=spots.filter(function(x){return x.id===id;})[0]; if(!s) return;
+curSpot=s; galleryIdx=0;
+var g=$('detail-gallery');
+if(s.photos&&s.photos.length){
+g.innerHTML=s.photos.map(function(p){ return '<img src="'+p+'" alt="">';}).join('')+(s.photos.length>1? '<div class="gcount" id="gcount">1 / '+s.photos.length+'</div>':'');
+g.onscroll=function(){
+var i=Math.round(g.scrollLeft/g.clientWidth);
+if(i!==galleryIdx){ galleryIdx=i; var c=$('gcount'); if(c) c.textContent=(i+1)+' / '+s.photos.length;}
+};
+} else {
+g.innerHTML='<div class="noimg">'+esc(s.name.charAt(0))+'</div>'; g.onscroll=null;
+}
+var d=distText(s);
+function kv(k,v){ return v? '<div class="kv"><b>'+k+'</b><span>'+esc(v)+'</span></div>':'';}
+var route=(s.lat!=null&&s.lng!=null)
+? 'https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng
+: 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name+' '+(s.address||''));
+$('detail-body').innerHTML='<h2>'+esc(s.name)+'</h2>'
++'<p style="color:var(--muted); margin:0 0 6px"><span class="badge'+(s.category==='夜景'?' night':'')+'">'+esc(s.category)+'</span> '
++esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
++(d? '<p class="dist" style="margin:4px 0">'+d+'</p>':'')
++kv('駐車場', s.parking)+kv('料金', s.fee)+kv('見頃', s.season)+kv('メモ', s.memo)
++((s.lat==null)? '<p class="mini">※ 座標が未登録のため、地図ピンとルートは名前検索になります。</p>':'')
++'<div class="actions">'
++'<a class="btn primary" href="'+route+'" target="_blank" rel="noopener">Googleマップでルート</a>'
++'</div>';
+updateDetailFav();
+$('detail').classList.add('open');
+var de=$('d-edit'); if(de) de.addEventListener('click', function(){ closeDetail(); openForm(s.id);});
+var dd=$('d-del'); if(dd) dd.addEventListener('click', function(){
+if(!confirm('「'+s.name+'」を削除しますか？')) return;
+spots=spots.filter(function(x){return x.id!==s.id;}); saveSpots(spots);
+if(isFav(s.id)) toggleFav(s.id);
+closeDetail(); renderAll(); toast('削除しました');
+});
+}
+function updateDetailFav(){ $('detail-fav').textContent = curSpot && isFav(curSpot.id)? '★':'☆'; $('detail-fav').style.color = curSpot && isFav(curSpot.id)? '#f59e0b':'';}
+function closeDetail(){ $('detail').classList.remove('open');}
+$('detail-back').addEventListener('click', closeDetail);
+$('detail-fav').addEventListener('click', function(){ if(curSpot){ toggleFav(curSpot.id); updateDetailFav(); renderList();}});
+$('detail-share').addEventListener('click', function(){
+if(!curSpot) return;
+var s=curSpot;
+var link=(s.lat!=null&&s.lng!=null)? 'https://www.google.com/maps/search/?api=1&query='+s.lat+','+s.lng
+: 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name);
+var text=''+s.name+'（'+s.category+'・'+(s.prefecture||'')+(s.address?' '+s.address:'')+'）\n'+link;
+if(navigator.share){ navigator.share({title:s.name, text:text}).catch(function(){});}
+else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){ toast('共有テキストをコピーしました');});}
+else { toast('この端末では共有が使えません');}
+});
+
+/* ---------- Form ---------- */
+function renderPhotoPrev(){
+$('photo-prev').innerHTML=formPhotos.map(function(p,i){
+return '<figure><img src="'+p+'"><button type="button" data-del="'+i+'">×</button></figure>';
+}).join('');
+Array.prototype.forEach.call($('photo-prev').querySelectorAll('[data-del]'), function(b){
+b.addEventListener('click', function(){ formPhotos.splice(+b.getAttribute('data-del'),1); renderPhotoPrev();});
+});
+}
+function openForm(id){
+editingId=id||null;
+var s=id? spots.filter(function(x){return x.id===id;})[0]: null;
+$('form-title').textContent = s? 'スポットを編集':'スポットを追加';
+$('f-name').value=s? s.name:''; $('f-cat').value=s? s.category:'高原';
+$('f-pref').value=s? (s.prefecture||''):''; $('f-addr').value=s? (s.address||''):'';
+$('f-lat').value=s&&s.lat!=null? s.lat:''; $('f-lng').value=s&&s.lng!=null? s.lng:'';
+$('f-parking').value=s? (s.parking||''):''; $('f-fee').value=s? (s.fee||''):'';
+$('f-season').value=s? (s.season||''):''; $('f-memo').value=s? (s.memo||''):'';
+formPhotos=s&&s.photos? s.photos.slice():[];
+renderPhotoPrev();
+$('formview').classList.add('open'); $('savebar').classList.add('open');
+}
+function closeForm(){ $('formview').classList.remove('open'); $('savebar').classList.remove('open');}
+$('btn-add').addEventListener('click', function(){ openForm(null);});
+$('form-cancel').addEventListener('click', closeForm);
+$('coord-lookup').addEventListener('click', function(){
+var n=$('f-name').value.trim();
+if(n) this.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n);
+});
+$('use-myloc').addEventListener('click', function(e){
+e.preventDefault();
+if(myLoc){ $('f-lat').value=myLoc.lat.toFixed(6); $('f-lng').value=myLoc.lng.toFixed(6); toast('現在地を入力しました');}
+else { toast('先にマップで現在地ボタンを押してください');}
+});
+/* map pick */
+$('pick-on-map').addEventListener('click', function(e){
+e.preventDefault();
+closeForm(); showView('map');
+$('crosshair').classList.add('open'); $('pickbar').classList.add('open');
+});
+$('pick-cancel').addEventListener('click', function(){
+$('crosshair').classList.remove('open'); $('pickbar').classList.remove('open');
+$('formview').classList.add('open'); $('savebar').classList.add('open');
+});
+$('pick-ok').addEventListener('click', function(){
+var c=map.getCenter();
+$('crosshair').classList.remove('open'); $('pickbar').classList.remove('open');
+$('formview').classList.add('open'); $('savebar').classList.add('open');
+$('f-lat').value=c.lat.toFixed(6); $('f-lng').value=c.lng.toFixed(6);
+toast('位置を設定しました');
+});
+/* photo input: resize then store */
+$('f-photos').addEventListener('change', function(){
+var files=Array.prototype.slice.call(this.files||[]);
+if(!files.length) return;
+var room=4-formPhotos.length;
+if(room<=0){ toast('写真は最大4枚までです'); return;}
+files.slice(0,room).forEach(function(f){
+var img=new Image();
+img.onload=function(){
+var max=1024, w=img.width, h=img.height;
+if(w>max||h>max){ var r=max/Math.max(w,h); w=Math.round(w*r); h=Math.round(h*r);}
+var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+cv.getContext('2d').drawImage(img,0,0,w,h);
+formPhotos.push(cv.toDataURL('image/jpeg',0.82));
+renderPhotoPrev();
+URL.revokeObjectURL(img.src);
+};
+img.src=URL.createObjectURL(f);
+});
+this.value='';
+});
+$('form-save').addEventListener('click', function(){
+var name=$('f-name').value.trim();
+if(!name){ toast('スポット名を入力してください'); return;}
+var lat=$('f-lat').value===''? null: parseFloat($('f-lat').value);
+var lng=$('f-lng').value===''? null: parseFloat($('f-lng').value);
+var data={ name:name, category:$('f-cat').value, prefecture:$('f-pref').value, address:$('f-addr').value.trim(),
+lat:isNaN(lat)? null:lat, lng:isNaN(lng)? null:lng, parking:$('f-parking').value.trim(), fee:$('f-fee').value.trim(),
+season:$('f-season').value.trim(), memo:$('f-memo').value.trim(), photos:formPhotos.slice()};
+if(editingId){
+spots=spots.map(function(s){ return s.id===editingId? Object.assign({}, s, data):s;});
+toast('更新しました');
+} else {
+data.id='s'+Date.now().toString(36); data.createdAt=Date.now();
+spots.push(data); toast('追加しました');
+}
+try{ saveSpots(spots);}catch(e){ toast('保存容量がいっぱいです。写真を減らしてください'); return;}
+closeForm(); renderAll();
+});
+
+/* ---------- Init ---------- */
+function renderAll(){ renderMarkers(); renderList();}
+renderAll();
+if('serviceWorker' in navigator){
+window.addEventListener('load', function(){ navigator.serviceWorker.register('../sw.js').catch(function(){});});
+}
+})();
+</script>
+</body>
+</html>
