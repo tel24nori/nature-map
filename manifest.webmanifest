@@ -1,1 +1,30 @@
-{"background_color":"#0f1f18","description":"大学生のドライブ向け、関西の高原・夜景スポットマップ","display":"standalone","icons":[{"sizes":"192x192","src":"icons/icon-192.png","type":"image/png"},{"sizes":"512x512","src":"icons/icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"icons/maskable-512.png","type":"image/png"}],"lang":"ja","name":"自然界隈マップ","orientation":"portrait","scope":"./","short_name":"自然界隈マップ","start_url":"./index.html","theme_color":"#1b4332"}
+{
+  "background_color": "#f6f1e3",
+  "description": "大学生のドライブ向け、関西の高原・夜景スポットマップ",
+  "display": "standalone",
+  "icons": [
+    {
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "ja",
+  "name": "自然界隈マップ",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "自然界隈マップ",
+  "start_url": "./index.html",
+  "theme_color": "#22432e"
+}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>自然界隈マップ</title>
 <meta name="description" content="大学生のドライブ向け、関西の高原・夜景スポットマップ">
-<meta name="theme-color" content="#1b4332">
+<meta name="theme-color" content="#22432e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16,95 +16,97 @@
 <link rel="stylesheet" href="lib/leaflet.css">
 <style>
 :root{
---green:#1b4332; --green2:#2d6a4f; --accent:#f59e0b; --bg:#0f1f18; --card:#ffffff;
---ink:#14231b; --muted:#5b6b60; --line:#dfe7e1;
+--green:#22432e; --green2:#3e6b34; --moss:#6a994e; --gold:#d9a441; --gold2:#e9c46a;
+--bg:#12241a; --card:#fffdf6; --ink:#2b2118; --muted:#7a7263; --line:#e5ddc9;
+--paper:#f6f1e3; --sage:#e9eedd;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{height:100%; margin:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:#eef3ef; display:flex; flex-direction:column}
-header{background:var(--green); color:#fff; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; display:flex; align-items:center; gap:10px; z-index:1200}
-header h1{font-size:17px; margin:0; font-weight:700; letter-spacing:.02em; flex:1}
-.hbtn{background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:7px 13px; font-size:13px; cursor:pointer}
-.hbtn.active{background:#fff; color:var(--green); font-weight:700}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:var(--paper); display:flex; flex-direction:column}
+header{background:linear-gradient(135deg,#1d3a27 0%,#2c5233 55%,#3e6b34 100%); color:#fdf6e0; padding:calc(env(safe-area-inset-top) + 12px) 14px 12px; display:flex; align-items:center; gap:10px; z-index:1200; box-shadow:0 2px 14px rgba(18,36,26,.35); border-bottom:2px solid rgba(217,164,65,.55)}
+header h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:18px; margin:0; font-weight:700; letter-spacing:.08em; flex:1; text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.hbtn{background:rgba(253,246,224,.13); color:#fdf6e0; border:1px solid rgba(253,246,224,.35); border-radius:999px; padding:7px 13px; font-size:13px; cursor:pointer}
+.hbtn.active{background:var(--gold2); color:#22432e; font-weight:700; border-color:var(--gold2)}
 main{flex:1; position:relative; overflow:hidden}
 /* ---- Map view ---- */
 #view-map{position:absolute; inset:0; display:flex; flex-direction:column}
 #map{flex:1; width:100%; z-index:1}
-.fab{position:absolute; right:14px; z-index:1100; width:48px; height:48px; border-radius:50%; border:none; box-shadow:0 3px 10px rgba(0,0,0,.3); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center}
-#btn-locate{bottom:96px; background:#fff; color:var(--green)}
-#btn-add{bottom:32px; background:var(--green2); color:#fff; font-size:26px}
-.pin-num{background:var(--green2); color:#fff; border:2px solid #fff; border-radius:50%; width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.pin-num.night{background:#31437c}
-.me-dot{background:#1a73e8; border:3px solid #fff; border-radius:50%; width:18px; height:18px; box-shadow:0 0 0 6px rgba(26,115,232,.25)}
+.fab{position:absolute; right:14px; z-index:1100; width:50px; height:50px; border-radius:50%; border:none; box-shadow:0 4px 14px rgba(18,36,26,.35); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center}
+#btn-locate{bottom:100px; background:#fffdf6; color:var(--green)}
+#btn-add{bottom:34px; background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; font-size:26px; border:2px solid rgba(233,196,106,.8)}
+.pin-num{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border:2px solid var(--gold2); border-radius:50% 50% 50% 6px; transform:rotate(-45deg); width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; box-shadow:0 3px 8px rgba(18,36,26,.4)}
+.pin-num span{transform:rotate(45deg)}
+.pin-num.night{background:linear-gradient(145deg,#4a4e7f,#2e3358); border-color:#b8c0e8}
+.me-dot{background:#e07a3f; border:3px solid #fff; border-radius:50%; width:18px; height:18px; box-shadow:0 0 0 6px rgba(224,122,63,.25)}
 /* popup card on map */
-#map-sheet{position:absolute; left:10px; right:10px; bottom:10px; z-index:1050; background:#fff; border-radius:16px; box-shadow:0 6px 24px rgba(0,0,0,.28); padding:10px; display:none}
+#map-sheet{position:absolute; left:10px; right:10px; bottom:10px; z-index:1050; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 8px 28px rgba(43,33,24,.25); padding:10px; display:none}
 #map-sheet.open{display:flex; gap:10px; align-items:center}
-#map-sheet img{width:74px; height:74px; object-fit:cover; border-radius:10px; background:#dfe7e1}
-#map-sheet.noimg{width:74px; height:74px; border-radius:10px; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700}
-#map-sheet h3{margin:0 0 3px; font-size:16px}
+#map-sheet img{width:74px; height:74px; object-fit:cover; border-radius:14px; background:var(--sage)}
+#map-sheet .noimg{width:74px; height:74px; border-radius:14px; background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
+#map-sheet h3{margin:0 0 3px; font-size:16px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.03em}
 #map-sheet p{margin:0; font-size:12px; color:var(--muted)}
-#map-sheet.go{margin-left:auto; background:var(--green2); color:#fff; border:none; border-radius:10px; padding:10px 12px; font-size:13px; white-space:nowrap; cursor:pointer}
+#map-sheet .go{margin-left:auto; background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border:none; border-radius:12px; padding:10px 12px; font-size:13px; white-space:nowrap; cursor:pointer}
 /* ---- List view ---- */
-#view-list{position:absolute; inset:0; overflow-y:auto; padding:12px 12px 110px; display:none}
+#view-list{position:absolute; inset:0; overflow-y:auto; padding:14px 12px 110px; display:none; background:radial-gradient(circle at 15% 0%, #fdf8ea 0%, transparent 55%),radial-gradient(circle at 90% 30%, #eef3da 0%, transparent 50%),var(--paper)}
 #view-list.open{display:block}
 .searchbar{display:flex; gap:8px; margin-bottom:10px}
-.searchbar input{flex:1; padding:11px 13px; border:1px solid var(--line); border-radius:12px; font-size:15px; background:#fff}
+.searchbar input{flex:1; padding:12px 14px; border:1px solid var(--line); border-radius:999px; font-size:15px; background:#fffdf6; box-shadow:inset 0 1px 4px rgba(43,33,24,.06)}
 .chips{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px}
-.chip{border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 13px; font-size:13px; cursor:pointer}
-.chip.active{background:var(--green); color:#fff; border-color:var(--green)}
+.chip{border:1px solid var(--line); background:#fffdf6; color:#5c5342; border-radius:999px; padding:6px 13px; font-size:13px; cursor:pointer}
+.chip.active{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border-color:#2c5233}
 .rowline{display:flex; gap:8px; margin-bottom:12px}
-.rowline select{flex:1; padding:9px; border:1px solid var(--line); border-radius:10px; background:#fff; font-size:14px}
-.card{background:var(--card); border-radius:16px; overflow:hidden; margin-bottom:12px; box-shadow:0 2px 8px rgba(20,35,27,.08); display:flex; cursor:pointer}
-.card img,.card.noimg{width:104px; min-height:104px; object-fit:cover; background:#dfe7e1; flex-shrink:0}
-.card.noimg{background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700}
-.card.body{padding:11px 12px; flex:1; min-width:0}
-.card h3{margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:6px}
-.badge{font-size:11px; padding:2px 8px; border-radius:999px; background:#e7f2ea; color:var(--green2); font-weight:700; white-space:nowrap}
-.badge.night{background:#e4e9f7; color:#31437c}
+.rowline select{flex:1; padding:9px; border:1px solid var(--line); border-radius:12px; background:#fffdf6; font-size:14px; color:var(--ink)}
+.card{background:var(--card); border:1px solid #efe7d2; border-radius:20px; overflow:hidden; margin-bottom:12px; box-shadow:0 3px 12px rgba(43,33,24,.09); display:flex; cursor:pointer}
+.card img,.card .noimg{width:108px; min-height:108px; object-fit:cover; background:var(--sage); flex-shrink:0}
+.card .noimg{background:linear-gradient(160deg,#6a994e,#2c5233); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
+.card .body{padding:11px 12px; flex:1; min-width:0}
+.card h3{margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:6px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.02em}
+.badge{font-size:11px; padding:2px 8px; border-radius:999px; background:#e6efdb; color:#3e6b34; font-weight:700; white-space:nowrap; border:1px solid #cfdfba}
+.badge.night{background:#e3e6f5; color:#3c4470; border-color:#c3c9e6}
 .card p{margin:2px 0; font-size:12.5px; color:var(--muted)}
-.favbtn{border:none; background:none; font-size:21px; cursor:pointer; color:#c8d2ca; padding:4px}
-.favbtn.on{color:var(--accent)}
-.dist{color:var(--green2); font-weight:700}
+.favbtn{border:none; background:none; font-size:21px; cursor:pointer; color:#d8cfb8; padding:4px}
+.favbtn.on{color:var(--gold)}
+.dist{color:#3e6b34; font-weight:700}
 .empty{text-align:center; color:var(--muted); padding:36px 10px; font-size:14px; line-height:1.7}
 /* ---- Overlays (detail / form) ---- */
-.overlay{position:fixed; inset:0; background:#f6f8f6; z-index:2000; overflow-y:auto; display:none}
+.overlay{position:fixed; inset:0; background:var(--paper); z-index:2000; overflow-y:auto; display:none}
 .overlay.open{display:block}
-.obar{position:sticky; top:0; background:var(--green); color:#fff; display:flex; align-items:center; gap:8px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; z-index:5}
-.obar h2{font-size:16px; margin:0; flex:1}
-.gallery{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; background:#0c1712; position:relative}
+.obar{position:sticky; top:0; background:linear-gradient(135deg,#1d3a27,#2c5233); color:#fdf6e0; display:flex; align-items:center; gap:8px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; z-index:5; border-bottom:2px solid rgba(217,164,65,.55)}
+.obar h2{font-size:16px; margin:0; flex:1; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.06em}
+.gallery{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; background:#16241a; position:relative}
 .gallery img{width:100%; height:300px; object-fit:cover; scroll-snap-align:center; flex-shrink:0}
-.gallery.noimg{width:100%; height:190px; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:56px; font-weight:700}
-.gcount{position:absolute; right:12px; bottom:10px; background:rgba(0,0,0,.55); color:#fff; font-size:12px; padding:3px 10px; border-radius:999px}
-.dbody{padding:16px 16px 120px}
-.dbody h2{margin:0 0 4px; font-size:22px}
-.kv{display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14.5px}
-.kv b{width:64px; color:var(--muted); font-weight:600; flex-shrink:0}
+.gallery .noimg{width:100%; height:190px; background:linear-gradient(160deg,#6a994e,#22432e); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:56px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
+.gcount{position:absolute; right:12px; bottom:10px; background:rgba(18,30,20,.6); color:#fdf6e0; font-size:12px; padding:3px 10px; border-radius:999px}
+.dbody{padding:18px 16px 120px}
+.dbody h2{margin:0 0 4px; font-size:23px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.04em; color:#22432e}
+.kv{display:flex; gap:10px; padding:10px 2px; border-bottom:1px dashed #ddd2b8; font-size:14.5px}
+.kv b{width:64px; color:#6d7f56; font-weight:700; flex-shrink:0}
 .actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:18px}
-.btn{border:none; border-radius:12px; padding:12px 16px; font-size:14.5px; cursor:pointer; text-decoration:none; display:inline-block; text-align:center}
-.btn.primary{background:var(--green2); color:#fff; font-weight:700}
-.btn.ghost{background:#fff; border:1px solid var(--line); color:var(--ink)}
-.btn.danger{background:#fff; border:1px solid #e5b4b4; color:#b3261e}
+.btn{border:none; border-radius:999px; padding:12px 18px; font-size:14.5px; cursor:pointer; text-decoration:none; display:inline-block; text-align:center}
+.btn.primary{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; font-weight:700; box-shadow:0 3px 10px rgba(44,82,51,.3)}
+.btn.ghost{background:#fffdf6; border:1px solid var(--line); color:var(--ink)}
+.btn.danger{background:#fffdf6; border:1px solid #e5b4b4; color:#b3261e}
 /* form */
 form{padding:16px 16px 130px}
-label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 5px}
-input[type=text],input[type=number],select,textarea{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px; font-size:15px; background:#fff; font-family:inherit}
+label{display:block; font-size:13px; font-weight:700; color:#6d7f56; margin:14px 0 5px}
+input[type=text],input[type=number],select,textarea{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px; font-size:15px; background:#fffdf6; font-family:inherit; color:var(--ink)}
 textarea{min-height:74px; resize:vertical}
 .twocol{display:flex; gap:8px}.twocol>div{flex:1}
 .mini{font-size:12px; color:var(--muted); margin-top:5px; line-height:1.6}
 .photoprev{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
 .photoprev figure{margin:0; position:relative}
-.photoprev img{width:76px; height:76px; object-fit:cover; border-radius:10px}
+.photoprev img{width:76px; height:76px; object-fit:cover; border-radius:12px}
 .photoprev button{position:absolute; top:-7px; right:-7px; width:22px; height:22px; border-radius:50%; border:none; background:#b3261e; color:#fff; cursor:pointer; font-size:13px; line-height:1}
-.savebar{position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(env(safe-area-inset-bottom) + 12px); background:rgba(246,248,246,.95); z-index:2100; display:none}
+.savebar{position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(env(safe-area-inset-bottom) + 12px); background:rgba(246,241,227,.96); z-index:2100; display:none}
 .savebar.open{display:block}
-.savebar.btn{width:100%; padding:15px; font-size:16px}
+.savebar .btn{width:100%; padding:15px; font-size:16px}
 /* map pick mode */
 #pickbar{position:fixed; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:3000; display:none; gap:8px}
 #pickbar.open{display:flex}
-#pickbar.btn{flex:1; box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#pickbar .btn{flex:1; box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #crosshair{position:fixed; left:50%; top:50%; transform:translate(-50%,-100%); z-index:2900; font-size:34px; display:none; pointer-events:none}
 #crosshair.open{display:block}
-#toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:rgba(15,25,20,.92); color:#fff; padding:10px 18px; border-radius:999px; font-size:13.5px; z-index:4000; display:none; white-space:nowrap}
+#toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:rgba(24,38,28,.93); color:#fdf6e0; padding:10px 18px; border-radius:999px; font-size:13.5px; z-index:4000; display:none; white-space:nowrap}
 .hidden{display:none!important}
 </style>
 </head>
@@ -290,7 +292,7 @@ try{
 var markers={};
 var meMarker=null;
 function pinIcon(s, idx){
-return L.divIcon({className:'', html:'<div class="pin-num'+(s.category==='夜景'?' night':'')+'">'+(idx+1)+'</div>', iconSize:[30,30], iconAnchor:[15,15]});
+return L.divIcon({className:'', html:'<div class="pin-num'+(s.category==='夜景'?' night':'')+'"><span>'+(idx+1)+'</span></div>', iconSize:[30,30], iconAnchor:[15,15]});
 }
 function renderMarkers(){
 if(!window.L) return;
