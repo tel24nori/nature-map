@@ -256,6 +256,23 @@ var h=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin
 return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));}
 function distOf(s){ if(!myLoc||s.lat==null||s.lng==null) return null; return haversine(myLoc.lat,myLoc.lng,s.lat,s.lng);}
 function distText(s){ var d=distOf(s); if(d==null) return ''; return '現在地から約 '+(d<10? d.toFixed(1): Math.round(d))+' km';}
+function routeSpan(s){ var d=distText(s); if(!d) return ''; return '<span data-route="'+s.id+'">'+d+'</span>'; }
+var routeCache={};
+function fmtDur(sec){ var m=Math.round(sec/60); if(m<60) return '約'+m+'分'; var h=Math.floor(m/60), mm=m%60; return '約'+h+'時間'+(mm? mm+'分':''); }
+function applyRoute(id, text){ if(!text) return; Array.prototype.forEach.call(document.querySelectorAll('[data-route="'+id+'"]'), function(el){ el.textContent=text; }); }
+function requestRoute(s){
+if(!myLoc||s.lat==null||s.lng==null) return;
+var key=s.id+'@'+myLoc.lat.toFixed(3)+','+myLoc.lng.toFixed(3);
+if(routeCache[key]==='loading') return;
+if(routeCache[key]){ applyRoute(s.id, routeCache[key]); return; }
+routeCache[key]='loading';
+fetch('https://router.project-osrm.org/route/v1/driving/'+myLoc.lng+','+myLoc.lat+';'+s.lng+','+s.lat+'?overview=false')
+.then(function(r){ return r.json(); })
+.then(function(j){
+if(j&&j.routes&&j.routes[0]){ var t='車で'+fmtDur(j.routes[0].duration)+'（約'+Math.round(j.routes[0].distance/1000)+'km）'; routeCache[key]=t; applyRoute(s.id,t); }
+else routeCache[key]='';
+}).catch(function(){ routeCache[key]=''; });
+}
 function isFav(id){ return favs.indexOf(id)>=0;}
 function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else favs.push(id); saveFavs(favs);}
 
@@ -292,9 +309,10 @@ var sh=$('map-sheet');
 var d=distText(s);
 sh.innerHTML=(s.photos&&s.photos.length? '<img src="'+s.photos[0]+'" alt="">': '<div class="noimg">'+esc(s.name.charAt(0))+'</div>')
 +'<div><h3>'+esc(s.name)+'</h3><p>'+esc(s.category)+'・'+esc(s.prefecture)+(s.address?' '+esc(s.address):'')
-+(d? '<br><span class="dist">'+d+'</span>':'')+'</p></div>'
++(d? '<br><span class="dist">'+routeSpan(s)+'</span>':'')+'</p></div>'
 +'<button class="go" id="sheet-go">詳細を見る</button>';
 sh.classList.add('open');
+requestRoute(s);
 $('sheet-go').addEventListener('click', function(){ openDetail(s.id);});
 }
 map.on('click', function(){ $('map-sheet').classList.remove('open');});
@@ -362,7 +380,7 @@ return '<div class="card" data-id="'+s.id+'">'
 +'<div class="body"><h3>'+esc(s.name)+' <span class="badge'+(s.category==='夜景'?' night':'')+'">'+esc(s.category)+'</span></h3>'
 +'<p>'+esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
 +(s.parking? '<p>駐車場：'+esc(s.parking)+'</p>':'')
-+(d? '<p class="dist">'+d+'</p>':'')
++(d? '<p class="dist">'+routeSpan(s)+'</p>':'')
 +'</div><button class="favbtn'+(isFav(s.id)?' on':'')+'" data-fav="'+s.id+'">★</button></div>';
 }).join('');
 Array.prototype.forEach.call(box.querySelectorAll('.card'), function(el){
@@ -371,6 +389,7 @@ el.addEventListener('click', function(){ openDetail(el.getAttribute('data-id'));
 Array.prototype.forEach.call(box.querySelectorAll('[data-fav]'), function(el){
 el.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(el.getAttribute('data-fav')); renderList();});
 });
+list.forEach(function(s){ requestRoute(s); });
 }
 $('q').addEventListener('input', renderList);
 $('pref-sel').addEventListener('change', renderList);
@@ -407,7 +426,7 @@ var route=(s.lat!=null&&s.lng!=null)
 $('detail-body').innerHTML='<h2>'+esc(s.name)+'</h2>'
 +'<p style="color:var(--muted); margin:0 0 6px"><span class="badge'+(s.category==='夜景'?' night':'')+'">'+esc(s.category)+'</span> '
 +esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
-+(d? '<p class="dist" style="margin:4px 0">'+d+'</p>':'')
++(d? '<p class="dist" style="margin:4px 0">'+routeSpan(s)+'</p>':'')
 +kv('駐車場', s.parking)+kv('料金', s.fee)+kv('見頃', s.season)+kv('メモ', s.memo)
 +((s.lat==null)? '<p class="mini">※ 座標が未登録のため、地図ピンとルートは名前検索になります。</p>':'')
 +'<div class="actions">'
@@ -415,6 +434,7 @@ $('detail-body').innerHTML='<h2>'+esc(s.name)+'</h2>'
 +'<button class="btn ghost" id="d-edit">編集する</button>'
 +'<button class="btn danger" id="d-del">削除する</button></div>';
 updateDetailFav();
+requestRoute(s);
 $('detail').classList.add('open');
 $('d-edit').addEventListener('click', function(){ closeDetail(); openForm(s.id);});
 $('d-del').addEventListener('click', function(){
