@@ -1,7 +1,7 @@
 // 自然界隈マップ Service Worker
 // アプリ本体（シェル）をキャッシュし、オフラインでも起動できるようにする。
 // 地図タイルはネットワーク優先（容量が大きいためキャッシュしない）。
-var CACHE = 'shizen-map-v1';
+var CACHE = 'shizen-map-v2';
 var SHELL = [
   './',
   './index.html',

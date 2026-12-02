@@ -218,15 +218,25 @@ textarea{min-height:74px; resize:vertical}
 "use strict";
 var LS_SPOTS='shizen-map-spots-v1', LS_FAVS='shizen-map-favs-v1', LS_INIT='shizen-map-init-v1';
 var SEED=[
-{id:'seed-tonomine', name:'砥峰高原', category:'高原', prefecture:'兵庫県', address:'神崎郡神河町', lat:35.1534, lng:134.6919, parking:'あり', fee:'', season:'', memo:'', photos:[], createdAt:1},
-{id:'seed-soni', name:'曽爾高原', category:'高原', prefecture:'奈良県', address:'宇陀郡曽爾村', lat:34.5179, lng:136.1604, parking:'', fee:'', season:'', memo:'', photos:[], createdAt:2}
+{id:'seed-tonomine', name:'砥峰高原', category:'高原', prefecture:'兵庫県', address:'神崎郡神河町', lat:35.1534, lng:134.6919, parking:'あり', fee:'', season:'', memo:'', photos:['photos/tonomine-1.jpg','photos/tonomine-2.jpg'], createdAt:1},
+{id:'seed-soni', name:'曽爾高原', category:'高原', prefecture:'奈良県', address:'宇陀郡曽爾村', lat:34.5179, lng:136.1604, parking:'', fee:'', season:'', memo:'', photos:['photos/soni-1.jpg','photos/soni-2.jpg'], createdAt:2}
 ];
 function loadSpots(){
 if(!localStorage.getItem(LS_INIT)){
 localStorage.setItem(LS_SPOTS, JSON.stringify(SEED));
 localStorage.setItem(LS_INIT,'1');
 }
-try{ return JSON.parse(localStorage.getItem(LS_SPOTS)||'[]');}catch(e){ return [];}
+var list;
+try{ list=JSON.parse(localStorage.getItem(LS_SPOTS)||'[]');}catch(e){ list=[];}
+// 既存データの初期スポットに写真が無ければ補う（v2移行）
+var changed=false;
+list.forEach(function(s){
+  SEED.forEach(function(seed){
+    if(s.id===seed.id && (!s.photos||!s.photos.length) && seed.photos.length){ s.photos=seed.photos.slice(); changed=true; }
+  });
+});
+if(changed) saveSpots(list);
+return list;
 }
 function saveSpots(s){ localStorage.setItem(LS_SPOTS, JSON.stringify(s));}
 function loadFavs(){ try{ return JSON.parse(localStorage.getItem(LS_FAVS)||'[]');}catch(e){ return [];}}
