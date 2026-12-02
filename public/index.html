@@ -249,6 +249,17 @@ function saveSpots(s){ localStorage.setItem(LS_SPOTS, JSON.stringify(s));}
 function loadFavs(){ try{ return JSON.parse(localStorage.getItem(LS_FAVS)||'[]');}catch(e){ return [];}}
 function saveFavs(f){ localStorage.setItem(LS_FAVS, JSON.stringify(f));}
 var spots=loadSpots(), favs=loadFavs();
+/* 公開版：スポットはサーバーの spots.json を正とする（開くたびに最新化） */
+fetch('../spots.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(list){
+  if(!Array.isArray(list) || !list.length) return;
+  list.forEach(function(s){
+    if(Array.isArray(s.photos)) s.photos = s.photos.map(function(p){
+      return (p.indexOf('http')===0 || p.indexOf('data:')===0 || p.indexOf('../')===0) ? p : '../' + p;
+    });
+  });
+  spots = list; saveSpots(spots); renderAll();
+}).catch(function(){});
+
 var myLoc=null, curCat='すべて', curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
 
 function $(id){ return document.getElementById(id);}

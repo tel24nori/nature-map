@@ -1,0 +1,38 @@
+[
+  {
+    "id": "seed-tonomine",
+    "name": "砥峰高原",
+    "category": "高原",
+    "prefecture": "兵庫県",
+    "address": "神崎郡神河町川上801",
+    "lat": 35.1534,
+    "lng": 134.6919,
+    "parking": "あり（秋季のみ有料：乗用車500円）",
+    "fee": "無料",
+    "season": "ススキ：9月下旬〜11月上旬（黄金色は10月中旬〜下旬）",
+    "memo": "標高約900mのススキ草原。映画・ドラマのロケ地。一周コース約3.1km。冬季（12月〜3月下旬）は積雪で通行止め",
+    "photos": [
+      "photos/tonomine-1.jpg",
+      "photos/tonomine-2.jpg"
+    ],
+    "createdAt": 1
+  },
+  {
+    "id": "seed-soni",
+    "name": "曽爾高原",
+    "category": "高原",
+    "prefecture": "奈良県",
+    "address": "宇陀郡曽爾村太良路",
+    "lat": 34.5179,
+    "lng": 136.1604,
+    "parking": "あり（野口駐車場：普通車800円・終日）",
+    "fee": "無料",
+    "season": "ススキ：10月上旬〜11月下旬",
+    "memo": "約40haのススキ草原。夕暮れは金色に染まる。秋の土日祝は駐車場が大混雑（待ち時間が出ることも）。秋は「山灯り」イベントあり",
+    "photos": [
+      "photos/soni-1.jpg",
+      "photos/soni-2.jpg"
+    ],
+    "createdAt": 2
+  }
+]

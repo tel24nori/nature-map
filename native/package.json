@@ -1,0 +1,18 @@
+{
+  "name": "shizen-map",
+  "version": "1.0.0",
+  "private": true,
+  "description": "自然界隈マップ（ネイティブアプリ版）",
+  "scripts": {
+    "sync": "cap sync",
+    "add-ios": "cap add ios",
+    "add-android": "cap add android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/geolocation": "^9.0.0",
+    "@capacitor/ios": "^9.0.0"
+  }
+}

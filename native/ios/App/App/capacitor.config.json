@@ -1,0 +1,11 @@
+{
+	"appId": "com.tel24nori.naturemap",
+	"appName": "自然界隈マップ",
+	"webDir": "www",
+	"server": {
+		"androidScheme": "https"
+	},
+	"packageClassList": [
+		"GeolocationPlugin"
+	]
+}
