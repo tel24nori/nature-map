@@ -218,8 +218,8 @@ textarea{min-height:74px; resize:vertical}
 "use strict";
 var LS_SPOTS='shizen-map-spots-v1', LS_FAVS='shizen-map-favs-v1', LS_INIT='shizen-map-init-v1';
 var SEED=[
-{id:'seed-tonomine', name:'砥峰高原', category:'高原', prefecture:'兵庫県', address:'神崎郡神河町', lat:35.1534, lng:134.6919, parking:'あり', fee:'', season:'', memo:'', photos:['photos/tonomine-1.jpg','photos/tonomine-2.jpg'], createdAt:1},
-{id:'seed-soni', name:'曽爾高原', category:'高原', prefecture:'奈良県', address:'宇陀郡曽爾村', lat:34.5179, lng:136.1604, parking:'', fee:'', season:'', memo:'', photos:['photos/soni-1.jpg','photos/soni-2.jpg'], createdAt:2}
+{id:'seed-tonomine', name:'砥峰高原', category:'高原', prefecture:'兵庫県', address:'神崎郡神河町川上801', lat:35.1534, lng:134.6919, parking:'あり（秋季のみ有料：乗用車500円）', fee:'無料', season:'ススキ：9月下旬〜11月上旬（黄金色は10月中旬〜下旬）', memo:'標高約900mのススキ草原。映画・ドラマのロケ地。一周コース約3.1km。冬季（12月〜3月下旬）は積雪で通行止め', photos:['photos/tonomine-1.jpg','photos/tonomine-2.jpg'], createdAt:1},
+{id:'seed-soni', name:'曽爾高原', category:'高原', prefecture:'奈良県', address:'宇陀郡曽爾村太良路', lat:34.5179, lng:136.1604, parking:'あり（野口駐車場：普通車800円・終日）', fee:'無料', season:'ススキ：10月上旬〜11月下旬', memo:'約40haのススキ草原。夕暮れは金色に染まる。秋の土日祝は駐車場が大混雑（待ち時間が出ることも）。秋は「山灯り」イベントあり', photos:['photos/soni-1.jpg','photos/soni-2.jpg'], createdAt:2}
 ];
 function loadSpots(){
 if(!localStorage.getItem(LS_INIT)){
@@ -228,11 +228,15 @@ localStorage.setItem(LS_INIT,'1');
 }
 var list;
 try{ list=JSON.parse(localStorage.getItem(LS_SPOTS)||'[]');}catch(e){ list=[];}
-// 既存データの初期スポットに写真が無ければ補う（v2移行）
+// 既存データの初期スポットで空欄の項目を補う（移行処理）
 var changed=false;
 list.forEach(function(s){
   SEED.forEach(function(seed){
-    if(s.id===seed.id && (!s.photos||!s.photos.length) && seed.photos.length){ s.photos=seed.photos.slice(); changed=true; }
+    if(s.id!==seed.id) return;
+    if((!s.photos||!s.photos.length) && seed.photos.length){ s.photos=seed.photos.slice(); changed=true; }
+    ['address','parking','fee','season','memo'].forEach(function(k){
+      if(!s[k] && seed[k]){ s[k]=seed[k]; changed=true; }
+    });
   });
 });
 if(changed) saveSpots(list);
