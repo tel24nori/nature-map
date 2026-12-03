@@ -393,16 +393,18 @@ try{
 var markers={};
 var meMarker=null;
 var PIN_SVG={
-'高原':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20 L10 6 L14 13 L16.5 9 L21 20 Z"/></svg>',
-'絶景':'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="13" r="4.2"/><path d="M12 3.5v2.4M4.9 13H7.3M16.7 13h2.4M6.6 6.6l1.7 1.7M17.4 6.6l-1.7 1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-'紅葉':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5C8 6.5 5.5 10 5.5 14a6.5 6.5 0 0 0 13 0c0-4-2.5-7.5-6.5-11.5z"/><path d="M12 9v11" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/></svg>',
-'夜景':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6.1 6.7.8-5 4.6 1.3 6.6L12 17.6l-5.9 3.1L7.4 14.1l-5-4.6 6.7-.8z"/></svg>',
-'喫煙可能喫茶店':'<svg viewBox="0 0 24 24"><path fill="currentColor" d="M4.5 10h12.5v3.6A5.4 5.4 0 0 1 11.6 19h-1.7a5.4 5.4 0 0 1-5.4-5.4z"/><path fill="currentColor" d="M17 11h.9a3.1 3.1 0 0 1 0 6.2H17v-1.9h.9a1.2 1.2 0 0 0 0-2.4H17z"/><path d="M7.6 3.6c0 1.1.9 1.4.9 2.5M11.4 3.6c0 1.1.9 1.4.9 2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>',
-'その他':'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/></svg>'};
+'高原':'<path d="M2.5 19.5 L9 7.5 L12.8 13 L15.5 9.5 L21.5 19.5 Z"/><circle cx="18.6" cy="5" r="1.9"/>',
+'絶景':'<path d="M5.5 16.5a6.5 6.5 0 0 1 13 0z"/><path d="M12 5.2v2M5.9 8.1l1.4 1.4M18.1 8.1l-1.4 1.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M3.5 19.8h17M6.5 22.3h11" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/>',
+'紅葉':'<path d="M12 1.2 L14 5.8 L19.8 2.8 L17.6 8.2 L22.2 8.6 L17.8 11.6 L20.8 16.8 L15.6 15.4 L15 20.6 L12.8 17.4 L12.8 22.2 L11.2 22.2 L11.2 17.4 L9 20.6 L8.4 15.4 L3.2 16.8 L6.2 11.6 L1.8 8.6 L6.4 8.2 L4.2 2.8 L10 5.8 Z"/>',
+'夜景':'<path d="M19.8 14.2A8.3 8.3 0 1 1 9.8 4.2a6.8 6.8 0 0 0 10 10z"/><path d="M17.8 2.6l.85 1.8 2 .3-1.45 1.4.35 2-1.75-.95-1.75.95.35-2-1.45-1.4 2-.3z"/>',
+'喫煙可能喫茶店':'<path d="M4.8 10.2h11.4v3.4a5.2 5.2 0 0 1-5.2 5.2h-1a5.2 5.2 0 0 1-5.2-5.2z"/><path d="M16.2 11.2h.8a2.9 2.9 0 0 1 0 5.8h-.8v-1.9h.8a1 1 0 0 0 0-2h-.8z"/><path d="M7.4 3.4c0 1.2.9 1.5.9 2.7M11.2 3.4c0 1.2.9 1.5.9 2.7" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M4.2 21.6h12.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
+'その他':'<path d="M12 2.2l4.6 6.1h-2.7l4.2 5.6h-3.5l4.1 5.4h-5.2v2.5h-3v-2.5H5.3l4.1-5.4H5.9l4.2-5.6H7.4z"/>'};
+var PIN_COLOR={'高原':'#59824b','夜景':'#565b92','絶景':'#cd8136','紅葉':'#bf4e35','喫煙可能喫茶店':'#82603a','その他':'#79816e'};
 function pinIcon(s, idx){
-var cls=s.category==='夜景'?' night':(s.category==='絶景'?' scenic':(s.category==='喫煙可能喫茶店'?' cafe':(s.category==='紅葉'?' momiji':'')));
+var col=PIN_COLOR[s.category]||PIN_COLOR['その他'];
 var glyph=PIN_SVG[s.category]||PIN_SVG['その他'];
-return L.divIcon({className:'', html:'<div class="pin-wrap"><div class="pin-num'+cls+'">'+glyph+'</div></div>', iconSize:[28,28], iconAnchor:[14,14]});
+var svg='<svg width="36" height="44" viewBox="0 0 36 44"><path d="M18 1C9.2 1 2 8.2 2 17c0 12.3 16 25.5 16 25.5S34 29.3 34 17C34 8.2 26.8 1 18 1z" fill="'+col+'" stroke="#ffffff" stroke-width="2"/><g transform="translate(6.6,5.4) scale(0.95)" fill="#ffffff">'+glyph+'</g></svg>';
+return L.divIcon({className:'', html:svg, iconSize:[36,44], iconAnchor:[18,42]});
 }
 function renderMarkers(){
 if(!window.L) return;
