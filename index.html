@@ -44,6 +44,7 @@ main{flex:1; position:relative; overflow:hidden}
 .pin-num.cafe{color:#7d5a34}
 .pin-num.scenic{color:#c07a2e}
 .pin-num.momiji{color:#c0452f}
+.leaflet-tile{filter:saturate(.42) brightness(1.07) contrast(.94)}
 .me-dot{background:#2f6fd0; border:3px solid #fff; border-radius:50%; width:18px; height:18px; box-shadow:0 0 0 6px rgba(47,111,208,.22)}
 /* popup card on map */
 #map-sheet{position:absolute; left:10px; right:10px; bottom:10px; z-index:1050; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 8px 28px rgba(43,33,24,.25); padding:10px; display:none}
@@ -382,7 +383,7 @@ function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else 
 var map=null;
 try{
   map=L.map('map').setView([34.85,135.75],8);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19, subdomains:'abcd', attribution:'© OpenStreetMap contributors © CARTO'}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
 }catch(e){
   // Leafletが読み込めない環境では地図なしで他機能を動かす
   map={ setView:function(){return this;}, on:function(){}, getCenter:function(){return {lat:34.85,lng:135.75};},
