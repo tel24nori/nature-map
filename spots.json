@@ -54,5 +54,59 @@
       "photos/aoyama-4.jpg"
     ],
     "createdAt": 3
+  },
+  {
+    "id": "seed-oishi",
+    "name": "生石高原",
+    "category": "高原",
+    "prefecture": "和歌山県",
+    "address": "海草郡紀美野町中田899-29",
+    "lat": 34.105,
+    "lng": 135.3274,
+    "parking": "あり（無料）",
+    "fee": "無料",
+    "season": "ススキ：10月上旬〜11月中旬",
+    "memo": "標高870mのススキ草原。山頂の岩場からは紀伊水道まで見渡せる。星空もきれい。今季のススキは見頃過ぎ、来秋が本番",
+    "photos": [
+      "photos/oishi-1.jpg",
+      "photos/oishi-2.jpg"
+    ],
+    "createdAt": 4
+  },
+  {
+    "id": "seed-maya",
+    "name": "摩耶山 掬星台",
+    "category": "夜景",
+    "prefecture": "兵庫県",
+    "address": "神戸市灘区摩耶山町2-2",
+    "lat": 34.7321,
+    "lng": 135.2047,
+    "parking": "あり（摩耶山天上寺前駐車場：有料・1回500〜700円程度、展望台まで徒歩約10〜15分）",
+    "fee": "無料",
+    "season": "夜景：11月〜2月がベスト",
+    "memo": "日本三大夜景のひとつ「1000万ドルの夜景」。標高約700m。山頂は市街地より5〜7℃低いので防寒必須。まやビューラインは火曜定休",
+    "photos": [
+      "photos/maya-1.jpg",
+      "photos/maya-2.jpg"
+    ],
+    "createdAt": 5
+  },
+  {
+    "id": "seed-wakakusa",
+    "name": "若草山 山頂展望台",
+    "category": "夜景",
+    "prefecture": "奈良県",
+    "address": "奈良市春日野町",
+    "lat": 34.6911,
+    "lng": 135.8544,
+    "parking": "あり（山頂駐車場：無料）",
+    "fee": "奈良奥山ドライブウェイ往復700円（普通車）",
+    "season": "夜景：通年（ドライブウェイは5:00〜23:00）",
+    "memo": "新日本三大夜景。標高342m。山頂から奈良盆地の夜景が広がる。徒歩の開山は3月第3土曜〜12月第2日曜（今季は12月13日まで）、夜景は車でのアクセスが基本",
+    "photos": [
+      "photos/wakakusa-1.jpg",
+      "photos/wakakusa-2.jpg"
+    ],
+    "createdAt": 6
   }
 ]
