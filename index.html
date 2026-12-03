@@ -37,6 +37,7 @@ main{flex:1; position:relative; overflow:hidden}
 .pin-num{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border:2px solid var(--gold2); border-radius:50% 50% 50% 6px; transform:rotate(-45deg); width:30px; height:30px; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; box-shadow:0 3px 8px rgba(18,36,26,.4)}
 .pin-num span{transform:rotate(45deg)}
 .pin-num.night{background:linear-gradient(145deg,#4a4e7f,#2e3358); border-color:#b8c0e8}
+.pin-num.cafe{background:linear-gradient(145deg,#8a6742,#5f4226); border-color:#e3c188}
 .me-dot{background:#e07a3f; border:3px solid #fff; border-radius:50%; width:18px; height:18px; box-shadow:0 0 0 6px rgba(224,122,63,.25)}
 /* popup card on map */
 #map-sheet{position:absolute; left:10px; right:10px; bottom:10px; z-index:1050; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 8px 28px rgba(43,33,24,.25); padding:10px; display:none}
@@ -63,6 +64,7 @@ main{flex:1; position:relative; overflow:hidden}
 .card h3{margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:6px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.02em}
 .badge{font-size:11px; padding:2px 8px; border-radius:999px; background:#e6efdb; color:#3e6b34; font-weight:700; white-space:nowrap; border:1px solid #cfdfba}
 .badge.night{background:#e3e6f5; color:#3c4470; border-color:#c3c9e6}
+.badge.cafe{background:#f3e7d3; color:#6d4c26; border-color:#e0cba3}
 .card p{margin:2px 0; font-size:12.5px; color:var(--muted)}
 .favbtn{border:none; background:none; font-size:21px; cursor:pointer; color:#d8cfb8; padding:4px}
 .favbtn.on{color:var(--gold)}
@@ -121,7 +123,7 @@ textarea{min-height:74px; resize:vertical}
 <!-- Map view -->
 <section id="view-map">
 <div id="map"></div>
-<button class="fab" id="btn-locate" title="現在地">◎</button>
+<button class="fab" id="btn-locate" title="現在地を表示" style="width:auto; padding:0 16px; border-radius:999px; font-size:14px; font-weight:700; gap:6px">◎ 現在地</button>
 <button class="fab" id="btn-add" title="スポットを追加">＋</button>
 <div id="map-sheet"></div>
 </section>
@@ -135,6 +137,7 @@ textarea{min-height:74px; resize:vertical}
 <button class="chip active" data-cat="すべて">すべて</button>
 <button class="chip" data-cat="高原">高原</button>
 <button class="chip" data-cat="夜景">夜景</button>
+<button class="chip" data-cat="喫煙可能喫茶店">喫煙可能喫茶店</button>
 <button class="chip" data-cat="その他">その他</button>
 <button class="chip" data-cat="お気に入り">★ お気に入り</button>
 </div>
@@ -174,7 +177,7 @@ textarea{min-height:74px; resize:vertical}
 <input type="text" id="f-name" required placeholder="例：砥峰高原">
 <label>カテゴリ</label>
 <select id="f-cat">
-<option>高原</option><option>夜景</option><option>その他</option>
+<option>高原</option><option>夜景</option><option>喫煙可能喫茶店</option><option>その他</option>
 </select>
 <div class="twocol">
 <div><label>府県</label>
@@ -296,7 +299,7 @@ try{
 var markers={};
 var meMarker=null;
 function pinIcon(s, idx){
-return L.divIcon({className:'', html:'<div class="pin-num'+(s.category==='夜景'?' night':'')+'"><span>'+(idx+1)+'</span></div>', iconSize:[30,30], iconAnchor:[15,15]});
+return L.divIcon({className:'', html:'<div class="pin-num'+(s.category==='夜景'?' night':(s.category==='喫煙可能喫茶店'?' cafe':''))+'"><span>'+(idx+1)+'</span></div>', iconSize:[30,30], iconAnchor:[15,15]});
 }
 function renderMarkers(){
 if(!window.L) return;
@@ -383,7 +386,7 @@ box.innerHTML=list.map(function(s){
 var d=distText(s);
 return '<div class="card" data-id="'+s.id+'">'
 +(s.photos&&s.photos.length? '<img src="'+s.photos[0]+'" alt="">': '<div class="noimg">'+esc(s.name.charAt(0))+'</div>')
-+'<div class="body"><h3>'+esc(s.name)+' <span class="badge'+(s.category==='夜景'?' night':'')+'">'+esc(s.category)+'</span></h3>'
++'<div class="body"><h3>'+esc(s.name)+' <span class="badge'+(s.category==='夜景'?' night':(s.category==='喫煙可能喫茶店'?' cafe':''))+'">'+esc(s.category)+'</span></h3>'
 +'<p>'+esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
 +(s.parking? '<p>駐車場：'+esc(s.parking)+'</p>':'')
 +(d? '<p class="dist">'+routeSpan(s)+'</p>':'')
@@ -430,7 +433,7 @@ var route=(s.lat!=null&&s.lng!=null)
 ? 'https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng
 : 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name+' '+(s.address||''));
 $('detail-body').innerHTML='<h2>'+esc(s.name)+'</h2>'
-+'<p style="color:var(--muted); margin:0 0 6px"><span class="badge'+(s.category==='夜景'?' night':'')+'">'+esc(s.category)+'</span> '
++'<p style="color:var(--muted); margin:0 0 6px"><span class="badge'+(s.category==='夜景'?' night':(s.category==='喫煙可能喫茶店'?' cafe':''))+'">'+esc(s.category)+'</span> '
 +esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
 +(d? '<p class="dist" style="margin:4px 0">'+routeSpan(s)+'</p>':'')
 +kv('駐車場', s.parking)+kv('料金', s.fee)+kv('見頃', s.season)+kv('メモ', s.memo)
