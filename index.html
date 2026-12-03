@@ -382,8 +382,7 @@ function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else 
 var map=null;
 try{
   map=L.map('map').setView([34.85,135.75],8);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16, attribution:'© Esri, OpenStreetMap contributors'}).addTo(map);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16}).addTo(map);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18, attribution:'© Esri, OpenStreetMap contributors'}).addTo(map);
 }catch(e){
   // Leafletが読み込めない環境では地図なしで他機能を動かす
   map={ setView:function(){return this;}, on:function(){}, getCenter:function(){return {lat:34.85,lng:135.75};},
