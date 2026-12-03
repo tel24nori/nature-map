@@ -34,5 +34,23 @@
       "photos/soni-2.jpg"
     ],
     "createdAt": 2
+  },
+  {
+    "id": "seed-aoyama",
+    "name": "青山高原",
+    "category": "高原",
+    "prefecture": "三重県",
+    "address": "伊賀市勝地",
+    "lat": 34.6891,
+    "lng": 136.2763,
+    "parking": "あり（無料、第1〜第6駐車場）",
+    "fee": "無料",
+    "season": "ツツジ：春／ススキ：秋",
+    "memo": "標高約800m、伊賀市と津市にまたがる高原。「関西の軽井沢」。国内最大級の風車群が尾根に並ぶ。三角点（756m）から伊勢湾を一望。尾根沿いのドライブウェイは無料。冬季はトイレ閉鎖",
+    "photos": [
+      "photos/aoyama-1.jpg",
+      "photos/aoyama-2.jpg"
+    ],
+    "createdAt": 3
   }
 ]
