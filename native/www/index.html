@@ -84,8 +84,8 @@ main{flex:1; position:relative; overflow:hidden}
 .obar{position:sticky; top:0; background:linear-gradient(135deg,#1d3a27,#2c5233); color:#fdf6e0; display:flex; align-items:center; gap:8px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; z-index:5; border-bottom:2px solid rgba(217,164,65,.55)}
 .obar h2{font-size:16px; margin:0; flex:1; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.06em}
 .gallery{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; background:#16241a; position:relative}
-.gallery img{width:100%; height:300px; object-fit:cover; scroll-snap-align:center; flex-shrink:0}
-.gallery .noimg{width:100%; height:190px; background:linear-gradient(160deg,#6a994e,#22432e); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:56px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
+.gallery img{width:100%; aspect-ratio:3/4; object-fit:cover; scroll-snap-align:center; flex-shrink:0}
+.gallery .noimg{width:100%; aspect-ratio:3/4; background:linear-gradient(160deg,#6a994e,#22432e); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:56px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
 .gcount{position:absolute; right:12px; bottom:10px; background:rgba(18,30,20,.6); color:#fdf6e0; font-size:12px; padding:3px 10px; border-radius:999px}
 .dbody{padding:18px 16px 120px}
 .dbody h2{margin:0 0 4px; font-size:23px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.04em; color:#22432e}
