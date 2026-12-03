@@ -186,27 +186,34 @@ textarea{min-height:74px; resize:vertical}
 <button class="hbtn" id="submit-cancel">← 戻る</button>
 <h2>スポット・情報を投稿</h2>
 </div>
-<form id="submit-form" style="padding:14px 14px 40px">
-<p class="mini">おすすめのスポットや、既存スポットへの情報・コメントを送れます。内容を確認してから公開します（すぐには表示されません）。</p>
+<form id="submit-form" action="https://formsubmit.co/yuantianh32@gmail.com" method="POST" enctype="multipart/form-data" style="padding:14px 14px 40px">
+<input type="hidden" name="_subject" value="投稿が届きました">
+<input type="hidden" name="_template" value="table">
+<input type="hidden" name="_captcha" value="false">
+<input type="hidden" name="_next" value="https://tel24nori.github.io/nature-map/public/?posted=1">
+<p class="mini">おすすめのスポットや、既存スポットへの情報・コメント・写真を送れます。内容を確認してから公開します（すぐには表示されません）。</p>
 <label>投稿の種類</label>
-<select id="s-type">
+<select id="s-type" name="投稿の種類">
 <option>新しいスポットの投稿</option>
 <option>既存スポットへの情報・コメント</option>
 </select>
 <label>スポット名 *</label>
-<input type="text" id="s-name" required placeholder="例：○○高原">
+<input type="text" id="s-name" name="スポット名" required placeholder="例：○○高原">
 <label>カテゴリ（新しいスポットの場合）</label>
-<select id="s-cat">
+<select id="s-cat" name="カテゴリ">
 <option>高原</option><option>絶景</option><option>夜景</option><option>紅葉</option><option>喫煙可能喫茶店</option><option>その他</option>
 </select>
 <label>場所・住所</label>
-<input type="text" id="s-addr" placeholder="例：○○市○○町">
+<input type="text" id="s-addr" name="場所・住所" placeholder="例：○○市○○町">
 <label>駐車場・料金・見頃など知っていること</label>
-<textarea id="s-info" placeholder="例：駐車場は無料で20台くらい。見頃は11月。道が細いので注意"></textarea>
+<textarea id="s-info" name="駐車場・料金・見頃など" placeholder="例：駐車場は無料で20台くらい。見頃は11月。道が細いので注意"></textarea>
 <label>おすすめポイント・コメント *</label>
-<textarea id="s-comment" required placeholder="どんな場所か、行ってみた感想など"></textarea>
+<textarea id="s-comment" name="おすすめポイント・コメント" required placeholder="どんな場所か、行ってみた感想など"></textarea>
+<label>写真（1枚まで・任意）</label>
+<input type="file" id="s-photo" name="attachment" accept="image/*">
+<p class="mini">写真は自動で縮小して送信されます。位置情報は含まれません。</p>
 <label>投稿者名（任意）</label>
-<input type="text" id="s-author" placeholder="ニックネーム可">
+<input type="text" id="s-author" name="投稿者名" placeholder="ニックネーム可">
 <button type="submit" class="btn" id="s-send" style="width:100%; margin-top:16px">送信する</button>
 <p class="mini">送信すると、運営者の確認用メールアドレスに内容が届きます。個人情報は書かないでください。</p>
 </form>
@@ -317,7 +324,7 @@ fetch('https://tel24nori.github.io/nature-map/spots.json', {cache:'no-store'}).t
   if(!Array.isArray(list) || !list.length) return;
   list.forEach(function(s){
     if(Array.isArray(s.photos)) s.photos = s.photos.map(function(p){
-      return p;
+      return (p.indexOf('http')===0 || p.indexOf('data:')===0 || p.indexOf('../')===0) ? p : '../' + p;
     });
   });
   spots = list; saveSpots(spots); renderAll();
@@ -328,30 +335,37 @@ var myLoc=null, curCat='すべて', curSpot=null, editingId=null, formPhotos=[],
 function $(id){ return document.getElementById(id);}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(function(){t.style.display='none';},2400);}
-function openSubmit(){ $('submitview').classList.add('open'); }
+function openSubmit(){ $('submitview').classList.add('open');}
+function openSubmitFor(name){
+$('s-type').selectedIndex = 1;
+$('s-name').value = name;
+$('submitview').classList.add('open');
+}
 $('btn-submit-map').addEventListener('click', openSubmit);
 var bsl=$('btn-submit-list'); if(bsl) bsl.addEventListener('click', openSubmit);
-$('submit-cancel').addEventListener('click', function(){ $('submitview').classList.remove('open'); });
-$('submit-form').addEventListener('submit', function(ev){
-ev.preventDefault();
-var btn=$('s-send'); btn.disabled=true; btn.textContent='送信中…';
-var payload={
-_subject:'【自然界隈マップ】投稿が届きました',
-_template:'table',
-'投稿の種類':$('s-type').value,
-'スポット名':$('s-name').value,
-'カテゴリ':$('s-cat').value,
-'場所・住所':$('s-addr').value,
-'駐車場・料金・見頃など':$('s-info').value,
-'おすすめポイント・コメント':$('s-comment').value,
-'投稿者名':$('s-author').value||'（無記名）'
+$('submit-cancel').addEventListener('click', function(){ $('submitview').classList.remove('open');});
+$('s-photo').addEventListener('change', function(){
+var f=this.files&&this.files[0]; if(!f) return;
+var url=URL.createObjectURL(f); var img=new Image();
+img.onload=function(){
+var scale=Math.min(1, 1280/Math.max(img.width,img.height));
+var c=document.createElement('canvas');
+c.width=Math.max(1,Math.round(img.width*scale)); c.height=Math.max(1,Math.round(img.height*scale));
+c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+c.toBlob(function(b){
+if(b){ try{ var dt=new DataTransfer(); dt.items.add(new File([b],'photo.jpg',{type:'image/jpeg'})); $('s-photo').files=dt.files;}catch(e){}}
+URL.revokeObjectURL(url);
+},'image/jpeg',0.85);
 };
-fetch('https://formsubmit.co/ajax/yuantianh32@gmail.com', {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(payload)})
-.then(function(r){ if(!r.ok) throw new Error('bad'); return r.json(); })
-.then(function(){ $('submitview').classList.remove('open'); $('submit-form').reset(); toast('送信しました。確認後に公開されます'); })
-.catch(function(){ toast('送信できませんでした。時間をおいて再度お試しください'); })
-.finally(function(){ btn.disabled=false; btn.textContent='送信する'; });
+img.src=url;
 });
+$('submit-form').addEventListener('submit', function(){
+var btn=$('s-send'); btn.disabled=true; btn.textContent='送信中…';
+});
+if(/[?&]posted=1/.test(location.search)){
+setTimeout(function(){ toast('投稿ありがとうございます。確認後に公開されます');}, 600);
+try{ history.replaceState(null,'',location.pathname);}catch(e){}
+}
 function haversine(a,b,c,d){ var R=6371, rad=Math.PI/180, dLat=(c-a)*rad, dLng=(d-b)*rad;
 var h=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(dLng/2)*Math.sin(dLng/2);
 return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));}
@@ -546,10 +560,12 @@ $('detail-body').innerHTML='<h2>'+esc(s.name)+'</h2>'
 +((s.lat==null)? '<p class="mini">※ 座標が未登録のため、地図ピンとルートは名前検索になります。</p>':'')
 +'<div class="actions">'
 +'<a class="btn primary" href="'+route+'" target="_blank" rel="noopener">Googleマップでルート</a>'
++'<button class="btn ghost" id="d-submit">📷 写真・コメントを投稿</button>'
 +'</div>';
 updateDetailFav();
 requestRoute(s);
 $('detail').classList.add('open');
+$('d-submit').addEventListener('click', function(){ closeDetail(); openSubmitFor(s.name);});
 var de=$('d-edit'); if(de) de.addEventListener('click', function(){ closeDetail(); openForm(s.id);});
 var dd=$('d-del'); if(dd) dd.addEventListener('click', function(){
 if(!confirm('「'+s.name+'」を削除しますか？')) return;
@@ -668,7 +684,7 @@ closeForm(); renderAll();
 function renderAll(){ renderMarkers(); renderList();}
 renderAll();
 if('serviceWorker' in navigator){
-window.addEventListener('load', function(){ /* native: no sw */.catch(function(){});});
+window.addEventListener('load', function(){ if('serviceWorker' in navigator){}.catch(function(){});});
 }
 })();
 </script>
