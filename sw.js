@@ -1,7 +1,7 @@
 // 自然界隈マップ Service Worker
 // アプリ本体（シェル）をキャッシュし、オフラインでも起動できるようにする。
 // 地図タイルはネットワーク優先（容量が大きいためキャッシュしない）。
-var CACHE = 'shizen-map-v24';
+var CACHE = 'shizen-map-v25';
 var SHELL = [
   './',
   './index.html',
@@ -38,7 +38,7 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var url = e.request.url;
   // 地図タイルはキャッシュせずネットワークへ
-  if (url.indexOf('tile.openstreetmap.org') >= 0) return;
+  if (url.indexOf('tile.openstreetmap.org') >= 0 || url.indexOf('arcgisonline.com') >= 0) return;
   if (e.request.method !== 'GET') return;
   // HTML本体はネットワーク優先（更新が確実に届くように）
   var isDoc = e.request.mode === 'navigate' || url.indexOf('index.html') >= 0;
