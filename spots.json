@@ -76,7 +76,7 @@
  {
   "id": "seed-maya",
   "name": "摩耶山 掬星台",
-  "category": "夜景",
+  "category": "絶景",
   "prefecture": "兵庫県",
   "address": "神戸市灘区摩耶山町2-2",
   "lat": 34.7321,
@@ -94,7 +94,7 @@
  {
   "id": "seed-wakakusa",
   "name": "若草山 山頂展望台",
-  "category": "夜景",
+  "category": "絶景",
   "prefecture": "奈良県",
   "address": "奈良市春日野町",
   "lat": 34.6911,
@@ -112,7 +112,7 @@
  {
   "id": "seed-takeda",
   "name": "竹田城跡",
-  "category": "その他",
+  "category": "絶景",
   "prefecture": "兵庫県",
   "address": "朝来市和田山町竹田古城山169番地",
   "lat": 35.3006,
