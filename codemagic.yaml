@@ -5,7 +5,7 @@ workflows:
     instance_type: mac_mini_m2
     working_directory: native
     environment:
-      node: 20
+      node: 24
       xcode: latest
     scripts:
       - name: Install npm dependencies
