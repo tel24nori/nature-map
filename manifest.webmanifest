@@ -21,10 +21,10 @@
     }
   ],
   "lang": "ja",
-  "name": "自然界隈マップ",
+  "name": "natureMAP",
   "orientation": "portrait",
   "scope": "./",
-  "short_name": "自然界隈マップ",
+  "short_name": "natureMAP",
   "start_url": "./index.html",
   "theme_color": "#22432e"
 }
