@@ -1,6 +1,6 @@
 {
   "appId": "com.tel24nori.naturemap",
-  "appName": "自然界隈マップ",
+  "appName": "natureMAP",
   "webDir": "www",
   "server": { "androidScheme": "https" }
 }
