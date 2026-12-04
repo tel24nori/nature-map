@@ -251,7 +251,10 @@
    "photos/hoshida-1.jpg",
    "photos/hoshida-2.jpg"
   ],
-  "createdAt": 14
+  "createdAt": 14,
+  "also": [
+   "絶景"
+  ]
  },
  {
   "id": "seed-meta",
