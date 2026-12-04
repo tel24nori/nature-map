@@ -419,8 +419,8 @@ var PIN_SVG={
 'その他':'<path d="M12 2.2l4.6 6.1h-2.7l4.2 5.6h-3.5l4.1 5.4h-5.2v2.5h-3v-2.5H5.3l4.1-5.4H5.9l4.2-5.6H7.4z"/>'};
 var PIN_COLOR={'高原':'#59824b','夜景':'#565b92','絶景':'#cd8136','紅葉':'#e9b83a','お花':'#cf6f9d','雪':'#7ba7cc','喫煙可能喫茶店':'#82603a','その他':'#79816e'};
 function pinIcon(s, idx){
-var col=PIN_COLOR[s.category]||PIN_COLOR['その他'];
-var glyph=PIN_SVG[s.category]||PIN_SVG['その他'];
+var col=s.category==='夜景'? PIN_COLOR['夜景']: PIN_COLOR['高原'];
+var glyph=s.category==='夜景'? PIN_SVG['夜景']: PIN_SVG['高原'];
 var svg='<svg width="36" height="44" viewBox="0 0 36 44"><path d="M18 1C9.2 1 2 8.2 2 17c0 12.3 16 25.5 16 25.5S34 29.3 34 17C34 8.2 26.8 1 18 1z" fill="'+col+'" stroke="#ffffff" stroke-width="2"/><g transform="translate(6.6,5.4) scale(0.95)" fill="#ffffff">'+glyph+'</g></svg>';
 return L.divIcon({className:'', html:svg, iconSize:[36,44], iconAnchor:[18,42]});
 }
