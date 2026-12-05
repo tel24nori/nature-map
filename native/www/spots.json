@@ -330,5 +330,23 @@
    "photos/osakajo-2.jpg"
   ],
   "createdAt": 18
+ },
+ {
+  "id": "seed-yatayama",
+  "name": "矢田山遊びの森",
+  "category": "紅葉",
+  "prefecture": "奈良県",
+  "address": "大和郡山市矢田町2070",
+  "lat": 34.6641,
+  "lng": 135.7363,
+  "parking": "あり（100台・無料、8:30〜17:00）",
+  "fee": "無料",
+  "season": "紅葉：11月中旬〜12月上旬",
+  "memo": "約300haの県立自然公園。峠池の斜面に並ぶラクウショウ（落羽松）が秋にレンガ色に染まり、池の水面への映り込みが見どころ。芝生広場やハイキングコースもあり、ピクニック向き。公園までの道は細く急な山道なので運転注意。",
+  "photos": [
+   "photos/yatayama-1.jpg",
+   "photos/yatayama-2.jpg"
+  ],
+  "createdAt": 19
  }
 ]
