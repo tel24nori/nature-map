@@ -348,5 +348,29 @@
    "photos/yatayama-2.jpg"
   ],
   "createdAt": 19
+ },
+ {
+  "id": "seed-gozaisho",
+  "name": "御在所岳",
+  "category": "絶景",
+  "prefecture": "三重県",
+  "address": "三重県三重郡菰野町湯の山温泉",
+  "lat": 35.0203,
+  "lng": 136.4169,
+  "parking": "あり（御在所ロープウエイ駐車場：300台・1,000円）",
+  "fee": "ロープウエイ往復 大人2,600円",
+  "season": "紅葉：10月中旬〜11月下旬（山上から山麓へ順に）／樹氷：12月下旬〜2月",
+  "memo": "標高1,212m、鈴鹿山脈の主峰。ロープウエイで標高差約800mを約15分で上がり、山頂の富士見岩・望湖台からは伊勢湾まで見渡せる。紅葉は山上→中腹→湯の山温泉街へと約1か月かけて下りてくる。冬は樹氷も名物。紅葉シーズンの土日祝は国道477号でマイカー規制があるので注意",
+  "photos": [
+   "photos/gozaisho-1.jpg",
+   "photos/gozaisho-2.jpg",
+   "photos/gozaisho-3.jpg",
+   "photos/gozaisho-4.jpg"
+  ],
+  "also": [
+   "紅葉",
+   "雪"
+  ],
+  "createdAt": 20
  }
 ]
