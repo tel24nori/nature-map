@@ -321,13 +321,27 @@ localStorage.setItem(LS_INIT,'1');
 }
 var list;
 try{ list=JSON.parse(localStorage.getItem(LS_SPOTS)||'[]');}catch(e){ list=[];}
-// 既存データの初期スポットで空欄の項目を補う（移行処理）
+if(!Array.isArray(list)) list=[];
 var changed=false;
+// SEEDに追加された新しいスポットを、保存済みリストへ自動で取り込む
+var known={};
+list.forEach(function(s){ known[s.id]=true; });
+SEED.forEach(function(seed){
+  if(!known[seed.id]){
+    list.push(JSON.parse(JSON.stringify(seed)));
+    changed=true;
+  }
+});
+// 既存データの初期スポットで空欄の項目を補う（移行処理）
 list.forEach(function(s){
   SEED.forEach(function(seed){
     if(s.id!==seed.id) return;
     if((!s.photos||!s.photos.length) && seed.photos.length){ s.photos=seed.photos.slice(); changed=true; }
     if(seed.category && s.category!==seed.category){ s.category=seed.category; changed=true; }
+    // also（追加カテゴリ）はSEEDを正として同期する
+    if(Array.isArray(seed.also)){
+      if(JSON.stringify(s.also||null)!==JSON.stringify(seed.also)){ s.also=seed.also.slice(); changed=true; }
+    }else if(s.also){ delete s.also; changed=true; }
     ['address','parking','fee','season','memo'].forEach(function(k){
       if(!s[k] && seed[k]){ s[k]=seed[k]; changed=true; }
     });
@@ -403,9 +417,17 @@ function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else 
 
 /* ---------- Map ---------- */
 var map=null;
+// 関西版：表示範囲は関西7府県（三重まで）が収まる矩形に制限する
+var KANSAI_SW=[33.40,134.15], KANSAI_NE=[35.80,137.02];
 try{
-  map=L.map('map').setView([34.85,135.75],8);
+  map=L.map('map',{minZoom:8, maxBounds:[KANSAI_SW,KANSAI_NE], maxBoundsViscosity:1.0}).setView([34.85,135.75],8);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18, attribution:'© Esri, OpenStreetMap contributors'}).addTo(map);
+  // 関西の外側を覆うマスク（世界矩形から関西矩形をくり抜いたポリゴン）
+  L.polygon([
+    [[-85,-180],[-85,180],[85,180],[85,-180]],
+    [[KANSAI_SW[0],KANSAI_SW[1]],[KANSAI_SW[0],KANSAI_NE[1]],[KANSAI_NE[0],KANSAI_NE[1]],[KANSAI_NE[0],KANSAI_SW[1]]]
+  ],{stroke:false, fillColor:'#f1ebdb', fillOpacity:0.95, interactive:false}).addTo(map);
+  L.rectangle([KANSAI_SW,KANSAI_NE],{color:'#b3923f', weight:2, opacity:0.75, fill:false, interactive:false}).addTo(map);
 }catch(e){
   // Leafletが読み込めない環境では地図なしで他機能を動かす
   map={ setView:function(){return this;}, on:function(){}, getCenter:function(){return {lat:34.85,lng:135.75};},
