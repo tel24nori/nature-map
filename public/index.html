@@ -33,8 +33,7 @@ main{flex:1; position:relative; overflow:hidden}
 #map{flex:1; width:100%; z-index:1}
 .fab{position:absolute; right:14px; z-index:1100; width:50px; height:50px; border-radius:50%; border:none; box-shadow:0 4px 14px rgba(18,36,26,.35); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center}
 #btn-locate{bottom:100px; background:#fffdf6; color:var(--green)}
-#btn-submit-map{top:76px; width:auto; padding:0 16px; border-radius:999px; font-size:13.5px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
-#btn-comment-map{top:134px; width:auto; padding:0 16px; border-radius:999px; font-size:13.5px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
+#btn-submit-map{left:14px; right:auto; bottom:112px; width:auto; height:42px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
 /* 投稿フォームのタブ切替（新規スポット／既存スポットへコメント） */
 .subtabs{display:flex; gap:8px; padding:12px 14px 0}
 .subtab{flex:1; border:1.5px solid var(--gold2); background:#fffdf6; color:#5c5342; border-radius:999px; padding:10px 6px; font-size:13.5px; font-weight:700; cursor:pointer}
@@ -157,8 +156,7 @@ textarea{min-height:74px; resize:vertical}
 </div>
 <button class="fab" id="btn-locate" title="現在地を表示" style="width:auto; padding:0 16px; border-radius:999px; font-size:14px; font-weight:700; gap:6px">◎ 現在地</button>
 <button class="fab" id="btn-add" title="スポットを追加">＋</button>
-<button class="fab" id="btn-submit-map">📮 スポットを投稿</button>
-<button class="fab" id="btn-comment-map">💬 既存スポットへコメント</button>
+<button class="fab" id="btn-submit-map">📮 投稿・コメント</button>
 <div id="map-sheet"></div>
 </section>
 
@@ -427,7 +425,6 @@ $('submitview').classList.add('open');
 $('tab-newspot').addEventListener('click', function(){ showSubmitTab('new');});
 $('tab-comment').addEventListener('click', function(){ showSubmitTab('comment');});
 $('btn-submit-map').addEventListener('click', openSubmit);
-var bcm=$('btn-comment-map'); if(bcm) bcm.addEventListener('click', openComment);
 var bsl=$('btn-submit-list'); if(bsl) bsl.addEventListener('click', openSubmit);
 var bcl=$('btn-comment-list'); if(bcl) bcl.addEventListener('click', openComment);
 $('submit-cancel').addEventListener('click', function(){ $('submitview').classList.remove('open');});
