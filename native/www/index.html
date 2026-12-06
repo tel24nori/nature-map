@@ -352,7 +352,7 @@ fetch('https://tel24nori.github.io/nature-map/spots.json', {cache:'no-store'}).t
   spots = list; saveSpots(spots); renderAll();
 }).catch(function(){});
 
-var myLoc=null, curCat='すべて', curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
+var myLoc=null, curCats=[], curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
 
 function $(id){ return document.getElementById(id);}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -448,12 +448,24 @@ var glyph=s.category==='夜景'? PIN_SVG['夜景']: PIN_SVG['高原'];
 var svg='<svg width="36" height="44" viewBox="0 0 36 44"><path d="M18 1C9.2 1 2 8.2 2 17c0 12.3 16 25.5 16 25.5S34 29.3 34 17C34 8.2 26.8 1 18 1z" fill="'+col+'" stroke="#ffffff" stroke-width="2"/><g transform="translate(6.6,5.4) scale(0.95)" fill="#ffffff">'+glyph+'</g></svg>';
 return L.divIcon({className:'', html:svg, iconSize:[36,44], iconAnchor:[18,42]});
 }
-var mapCat='全て';
+var mapCats=[];
 function catMatch(s, cat){
-/* リスト側フィルタ（filteredSpots）と完全に同じ一致ルール */
-if(cat==='全て') return true;
-if(cat==='絶景'){ return s.category==='絶景' || s.category==='高原'; }
+/* カテゴリ一致ルール（リスト・マップ共通）
+   絶景は「主カテゴリが絶景／主カテゴリが高原／alsoに絶景を含む」のいずれかで一致 */
+if(cat==='絶景'){ return s.category==='絶景' || s.category==='高原' || !!(s.also && s.also.indexOf('絶景')>=0); }
 return s.category===cat || !!(s.also && s.also.indexOf(cat)>=0);
+}
+function catsMatch(s, cats){
+/* 複数選択フィルタ：選択が空なら全スポット表示、そうでなければ OR 条件 */
+if(!cats || !cats.length) return true;
+for(var i=0;i<cats.length;i++){ if(catMatch(s, cats[i])) return true; }
+return false;
+}
+function syncChips(box, attr, sel, allVal){
+Array.prototype.forEach.call(box.querySelectorAll('.chip'), function(ch){
+var v=ch.getAttribute(attr);
+ch.classList.toggle('active', v===allVal? sel.length===0 : sel.indexOf(v)>=0);
+});
 }
 function renderMarkers(){
 if(!window.L) return;
@@ -461,7 +473,7 @@ Object.keys(markers).forEach(function(k){ map.removeLayer(markers[k]);});
 markers={};
 spots.forEach(function(s,i){
 if(s.lat==null||s.lng==null) return;
-if(!catMatch(s, mapCat)) return;
+if(!catsMatch(s, mapCats)) return;
 var m=L.marker([s.lat,s.lng],{icon:pinIcon(s,i)}).addTo(map);
 m.on('click', function(){ showMapSheet(s);});
 markers[s.id]=m;
@@ -518,10 +530,13 @@ function filteredSpots(){
 var q=$('q').value.trim();
 var pref=$('pref-sel').value;
 var list=spots.filter(function(s){
-if(curCat==='お気に入り' &&!isFav(s.id)) return false;
-if(curCat!=='すべて' && curCat!=='お気に入り'){
-    if(curCat==='絶景'){ if(s.category!=='絶景' && s.category!=='高原') return false; }
-    else if(s.category!==curCat && !(s.also && s.also.indexOf(curCat)>=0)) return false;
+if(curCats.length){
+    var ok=false;
+    for(var ci=0; ci<curCats.length; ci++){
+      if(curCats[ci]==='お気に入り'){ if(isFav(s.id)){ ok=true; break; } }
+      else if(catMatch(s, curCats[ci])){ ok=true; break; }
+    }
+    if(!ok) return false;
   }
 if(pref && s.prefecture!==pref) return false;
 if(q && (s.name+' '+(s.prefecture||'')+' '+(s.address||'')+' '+(s.memo||'')).indexOf(q)<0) return false;
@@ -568,17 +583,27 @@ renderList();
 });
 $('cat-chips').addEventListener('click', function(e){
 if(e.target.tagName!=='BUTTON') return;
-curCat=e.target.getAttribute('data-cat');
-Array.prototype.forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('active', c===e.target);});
+var c=e.target.getAttribute('data-cat');
+if(c==='すべて'){ curCats=[]; }
+else{
+var i=curCats.indexOf(c);
+if(i>=0) curCats.splice(i,1); else curCats.push(c);
+}
+syncChips(this, 'data-cat', curCats, 'すべて');
 renderList();
 });
-/* マップ側カテゴリフィルタ（ピンの表示だけを制御する独立フィルタ） */
+/* マップ側カテゴリフィルタ（ピンの表示だけを制御する独立フィルタ・複数選択式） */
 $('map-cat-chips').addEventListener('click', function(e){
 if(e.target.tagName!=='BUTTON') return;
-mapCat=e.target.getAttribute('data-mcat');
-Array.prototype.forEach.call(this.querySelectorAll('.chip'), function(c){ c.classList.toggle('active', c===e.target);});
+var c=e.target.getAttribute('data-mcat');
+if(c==='全て'){ mapCats=[]; }
+else{
+var i=mapCats.indexOf(c);
+if(i>=0) mapCats.splice(i,1); else mapCats.push(c);
+}
+syncChips(this, 'data-mcat', mapCats, '全て');
 renderMarkers();
-if(curSpot && !catMatch(curSpot, mapCat)) $('map-sheet').classList.remove('open');
+if(curSpot && !catsMatch(curSpot, mapCats)) $('map-sheet').classList.remove('open');
 });
 
 /* ---------- Detail ---------- */
