@@ -34,6 +34,11 @@ main{flex:1; position:relative; overflow:hidden}
 .fab{position:absolute; right:14px; z-index:1100; width:50px; height:50px; border-radius:50%; border:none; box-shadow:0 4px 14px rgba(18,36,26,.35); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center}
 #btn-locate{bottom:100px; background:#fffdf6; color:var(--green)}
 #btn-submit-map{top:76px; width:auto; padding:0 16px; border-radius:999px; font-size:13.5px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
+#btn-comment-map{top:134px; width:auto; padding:0 16px; border-radius:999px; font-size:13.5px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
+/* 投稿フォームのタブ切替（新規スポット／既存スポットへコメント） */
+.subtabs{display:flex; gap:8px; padding:12px 14px 0}
+.subtab{flex:1; border:1.5px solid var(--gold2); background:#fffdf6; color:#5c5342; border-radius:999px; padding:10px 6px; font-size:13.5px; font-weight:700; cursor:pointer}
+.subtab.active{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border-color:#2c5233}
 /* map category filter chips (overlay on map, horizontal scroll) */
 .map-chips{position:absolute; top:10px; left:10px; right:10px; z-index:1100; display:flex; gap:7px; flex-wrap:nowrap; overflow-x:auto; margin:0; padding:2px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
 .map-chips::-webkit-scrollbar{display:none}
@@ -151,7 +156,8 @@ textarea{min-height:74px; resize:vertical}
 </div>
 <button class="fab" id="btn-locate" title="現在地を表示" style="width:auto; padding:0 16px; border-radius:999px; font-size:14px; font-weight:700; gap:6px">◎ 現在地</button>
 <button class="fab" id="btn-add" title="スポットを追加">＋</button>
-<button class="fab" id="btn-submit-map">📮 投稿する</button>
+<button class="fab" id="btn-submit-map">📮 スポットを投稿</button>
+<button class="fab" id="btn-comment-map">💬 既存スポットへコメント</button>
 <div id="map-sheet"></div>
 </section>
 
@@ -181,7 +187,8 @@ textarea{min-height:74px; resize:vertical}
 </select>
 </div>
 <button class="btn ghost" id="btn-locate2" style="width:100%; margin-bottom:12px">◎ 現在地を取得して距離を表示</button>
-<button class="btn ghost" id="btn-submit-list" style="width:100%; margin-bottom:12px">📮 スポット・情報を投稿する（確認後に公開されます）</button>
+<button class="btn ghost" id="btn-submit-list" style="width:100%; margin-bottom:12px">📮 新しいスポットを投稿する（確認後に公開されます）</button>
+<button class="btn ghost" id="btn-comment-list" style="width:100%; margin-bottom:12px">💬 既存スポットへコメント・情報を送る</button>
 <div id="cards"></div>
 </section>
 </main>
@@ -202,22 +209,21 @@ textarea{min-height:74px; resize:vertical}
 <div class="overlay" id="submitview">
 <div class="obar">
 <button class="hbtn" id="submit-cancel">← 戻る</button>
-<h2>スポット・情報を投稿</h2>
+<h2 id="submit-title">スポットを投稿</h2>
+</div>
+<div class="subtabs">
+<button type="button" class="subtab active" id="tab-newspot">📮 新しいスポット</button>
+<button type="button" class="subtab" id="tab-comment">💬 既存スポットへ</button>
 </div>
 <form id="submit-form" action="https://formsubmit.co/yuantianh32@gmail.com" method="POST" enctype="multipart/form-data" style="padding:14px 14px 40px">
 <input type="hidden" name="_subject" value="投稿が届きました">
 <input type="hidden" name="_template" value="table">
 <input type="hidden" name="_captcha" value="false">
 <input type="hidden" name="_next" value="https://tel24nori.github.io/nature-map/?posted=1">
-<p class="mini">おすすめのスポットや、既存スポットへの情報・コメント・写真を送れます。内容を確認してから公開します（すぐには表示されません）。</p>
-<label>投稿の種類</label>
-<select id="s-type" name="投稿の種類">
-<option>新しいスポットの投稿</option>
-<option>既存スポットへの情報・コメント</option>
-</select>
+<p class="mini">おすすめのスポットを教えてください。内容を確認してから公開します（すぐには表示されません）。</p>
 <label>スポット名 *</label>
 <input type="text" id="s-name" name="スポット名" required placeholder="例：○○高原">
-<label>カテゴリ（新しいスポットの場合）</label>
+<label>カテゴリ</label>
 <select id="s-cat" name="カテゴリ">
 <option>高原</option><option>絶景</option><option>夜景</option><option>紅葉</option><option>お花</option><option>雪</option><option>喫煙可能喫茶店</option><option>その他</option>
 </select>
@@ -233,6 +239,30 @@ textarea{min-height:74px; resize:vertical}
 <label>投稿者名（任意）</label>
 <input type="text" id="s-author" name="投稿者名" placeholder="ニックネーム可">
 <button type="submit" class="btn" id="s-send" style="width:100%; margin-top:16px">送信する</button>
+<p class="mini">送信すると、運営者の確認用メールアドレスに内容が届きます。個人情報は書かないでください。</p>
+</form>
+<form id="comment-form" action="https://formsubmit.co/yuantianh32@gmail.com" method="POST" enctype="multipart/form-data" style="padding:14px 14px 40px; display:none">
+<input type="hidden" name="_subject" value="既存スポットへのコメントが届きました">
+<input type="hidden" name="_template" value="table">
+<input type="hidden" name="_captcha" value="false">
+<input type="hidden" name="_next" value="https://tel24nori.github.io/nature-map/?posted=1">
+<p class="mini">掲載中のスポットへの情報の追加・訂正や、感想コメント・写真を送れます。内容を確認してから公開します（すぐには表示されません）。</p>
+<label>スポット名 *</label>
+<select id="c-spot" name="スポット名" required></select>
+<label>種類</label>
+<select id="c-kind" name="種類">
+<option>情報の追加</option>
+<option>情報の訂正</option>
+<option>感想コメント</option>
+</select>
+<label>内容・コメント *</label>
+<textarea id="c-comment" name="内容・コメント" required placeholder="追加・訂正したい情報や、行ってみた感想など"></textarea>
+<label>写真（1枚まで・任意）</label>
+<input type="file" id="c-photo" name="attachment" accept="image/*">
+<p class="mini">写真は自動で縮小して送信されます。位置情報は含まれません。</p>
+<label>投稿者名（任意）</label>
+<input type="text" id="c-author" name="投稿者名" placeholder="ニックネーム可">
+<button type="submit" class="btn" id="c-send" style="width:100%; margin-top:16px">送信する</button>
 <p class="mini">送信すると、運営者の確認用メールアドレスに内容が届きます。個人情報は書かないでください。</p>
 </form>
 </div>
@@ -360,16 +390,38 @@ var myLoc=null, curCats=[], curSpot=null, editingId=null, formPhotos=[], gallery
 function $(id){ return document.getElementById(id);}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(function(){t.style.display='none';},2400);}
-function openSubmit(){ $('submitview').classList.add('open');}
+function buildSpotOptions(){
+var sel=$('c-spot'); if(!sel) return;
+var cur=sel.value;
+sel.innerHTML=spots.map(function(s){ return '<option value="'+esc(s.name)+'">'+esc(s.name)+'</option>';}).join('');
+if(cur && spots.some(function(s){ return s.name===cur;})) sel.value=cur;
+}
+function showSubmitTab(which){
+var isNew=(which!=='comment');
+$('submit-form').style.display=isNew? '':'none';
+$('comment-form').style.display=isNew? 'none':'';
+$('tab-newspot').classList.toggle('active', isNew);
+$('tab-comment').classList.toggle('active', !isNew);
+$('submit-title').textContent=isNew? 'スポットを投稿':'既存スポットへコメント';
+if(!isNew) buildSpotOptions();
+}
+function openSubmit(){ showSubmitTab('new'); $('submitview').classList.add('open');}
+function openComment(){ showSubmitTab('comment'); $('submitview').classList.add('open');}
 function openSubmitFor(name){
-$('s-type').selectedIndex = 1;
-$('s-name').value = name;
+showSubmitTab('comment');
+$('c-spot').value=name;
 $('submitview').classList.add('open');
 }
+$('tab-newspot').addEventListener('click', function(){ showSubmitTab('new');});
+$('tab-comment').addEventListener('click', function(){ showSubmitTab('comment');});
 $('btn-submit-map').addEventListener('click', openSubmit);
+var bcm=$('btn-comment-map'); if(bcm) bcm.addEventListener('click', openComment);
 var bsl=$('btn-submit-list'); if(bsl) bsl.addEventListener('click', openSubmit);
+var bcl=$('btn-comment-list'); if(bcl) bcl.addEventListener('click', openComment);
 $('submit-cancel').addEventListener('click', function(){ $('submitview').classList.remove('open');});
-$('s-photo').addEventListener('change', function(){
+function attachPhotoResize(input){
+if(!input) return;
+input.addEventListener('change', function(){
 var f=this.files&&this.files[0]; if(!f) return;
 var url=URL.createObjectURL(f); var img=new Image();
 img.onload=function(){
@@ -378,14 +430,20 @@ var c=document.createElement('canvas');
 c.width=Math.max(1,Math.round(img.width*scale)); c.height=Math.max(1,Math.round(img.height*scale));
 c.getContext('2d').drawImage(img,0,0,c.width,c.height);
 c.toBlob(function(b){
-if(b){ try{ var dt=new DataTransfer(); dt.items.add(new File([b],'photo.jpg',{type:'image/jpeg'})); $('s-photo').files=dt.files;}catch(e){}}
+if(b){ try{ var dt=new DataTransfer(); dt.items.add(new File([b],'photo.jpg',{type:'image/jpeg'})); input.files=dt.files;}catch(e){}}
 URL.revokeObjectURL(url);
 },'image/jpeg',0.85);
 };
 img.src=url;
 });
+}
+attachPhotoResize($('s-photo'));
+attachPhotoResize($('c-photo'));
 $('submit-form').addEventListener('submit', function(){
 var btn=$('s-send'); btn.disabled=true; btn.textContent='送信中…';
+});
+$('comment-form').addEventListener('submit', function(){
+var btn=$('c-send'); btn.disabled=true; btn.textContent='送信中…';
 });
 if(/[?&]posted=1/.test(location.search)){
 setTimeout(function(){ toast('投稿ありがとうございます。確認後に公開されます');}, 600);
