@@ -10,12 +10,19 @@ BASE = pathlib.Path.home() / "workspace/nature-map-app"
 src = (BASE / "index.html").read_text(encoding="utf-8")
 
 src = src.replace('href="manifest.webmanifest"', 'href="../manifest.webmanifest"')
+src = src.replace('https://tel24nori.github.io/nature-map/?posted=1',
+                  'https://tel24nori.github.io/nature-map/public/?posted=1')
 src = src.replace('href="lib/leaflet.css"', 'href="../lib/leaflet.css"')
 src = src.replace('src="lib/leaflet.js"', 'src="../lib/leaflet.js"')
 src = src.replace("'photos/", "'../photos/")
 src = src.replace("navigator.serviceWorker.register('sw.js')",
                   "navigator.serviceWorker.register('../sw.js')")
 src = src.replace('href="icons/', 'href="../icons/')
+# 公開版の localStorage キーを編集版と分離する（同一オリジンでストレージを共有するため、
+# 同じキーだと公開版の saveSpots が編集版のデータを上書きしてしまう）
+src = src.replace("'shizen-map-spots-v1'", "'shizen-map-spots-public-v1'")
+src = src.replace("'shizen-map-favs-v1'", "'shizen-map-favs-public-v1'")
+src = src.replace("'shizen-map-init-v1'", "'shizen-map-init-public-v1'")
 src = src.replace('</style>', '#btn-add{display:none!important}\n</style>')
 src = src.replace(
     "+'<button class=\"btn ghost\" id=\"d-edit\">編集する</button>'\n"
