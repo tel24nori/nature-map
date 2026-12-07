@@ -394,7 +394,6 @@ fetch('../spots.json', {cache:'no-store'}).then(function(r){ return r.json(); })
   });
   spots = list; saveSpots(spots); renderAll();
 }).catch(function(){});
-
 var myLoc=null, curCats=[], curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
 
 function $(id){ return document.getElementById(id);}
