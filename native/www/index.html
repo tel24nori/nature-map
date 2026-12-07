@@ -493,13 +493,54 @@ else routeCache[key]='';
 function isFav(id){ return favs.indexOf(id)>=0;}
 function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else favs.push(id); saveFavs(favs);}
 
+/* ---------- 地図タイル（レイヤーレジストリ） ----------
+   タイルのURLと出典はここで一元管理する。
+   将来レイヤー（淡色地図・写真など）を追加する場合は MAP_LAYERS に項目を足し、
+   MAP_LAYER_ID を切り替えるだけでよい（切替UIは未実装）。
+   出典は国土地理院「地理院タイル一覧」（https://maps.gsi.go.jp/development/ichiran.html）の要件に基づく：
+   - 基本出典「地理院タイル」＋地理院タイル一覧ページへのリンクを常時表示する
+   - 標準地図のズーム5〜8（データソース：小縮尺地図（500万分1））では、
+     GEBCO・海上保安庁許可・VMAP0 の追加出典を併記する
+   - ズーム2〜4は全球タイル（データソース：地球地図（標高））で、追加出典は不要 */
+var MAP_LAYERS={
+  std:{
+    name:'標準地図',
+    url:'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+    maxZoom:18,
+    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
+    extraAttribution:[
+      { minZoom:5, maxZoom:8, text:'The bathymetric contours are derived from those contained within the GEBCO Digital Atlas, published by the BODC on behalf of IOC and IHO (2003) (https://www.gebco.net) / 海上保安庁許可第292502号（水路業務法第25条に基づく類似刊行物） / Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.' }
+    ]
+  }
+};
+var MAP_LAYER_ID='std';
+var baseLayer=null;
+var currentExtraAttr='';
+function extraAttrForZoom(def, z){
+  var out=[];
+  (def.extraAttribution||[]).forEach(function(e){ if(z>=e.minZoom && z<=e.maxZoom) out.push(e.text); });
+  return out.join(' / ');
+}
+function syncAttribution(){
+  // ズーム帯に応じて追加出典を付け替える（基本出典はタイルレイヤー側で常時表示）
+  if(!map || !map.attributionControl) return;
+  var t=extraAttrForZoom(MAP_LAYERS[MAP_LAYER_ID], map.getZoom());
+  if(t===currentExtraAttr) return;
+  if(currentExtraAttr) map.attributionControl.removeAttribution(currentExtraAttr);
+  currentExtraAttr=t;
+  if(currentExtraAttr) map.attributionControl.addAttribution(currentExtraAttr);
+}
+
 /* ---------- Map ---------- */
 var map=null;
 // 全国版：移動範囲の制限なし（日本全国を自由に移動できる）。初期表示は関西中心。
 // minZoom 4 は、スマートフォン縦画面（幅390px）でも日本全域が収まるズームの下限。
 try{
   map=L.map('map',{minZoom:4}).setView([34.85,135.75],8);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:18, attribution:'© Esri, OpenStreetMap contributors'}).addTo(map);
+  var layerDef=MAP_LAYERS[MAP_LAYER_ID];
+  baseLayer=L.tileLayer(layerDef.url,{maxZoom:layerDef.maxZoom, attribution:layerDef.attribution}).addTo(map);
+  syncAttribution();
+  map.on('zoomend', syncAttribution);
 }catch(e){
   // Leafletが読み込めない環境では地図なしで他機能を動かす
   map={ setView:function(){return this;}, on:function(){}, getCenter:function(){return {lat:34.85,lng:135.75};},
