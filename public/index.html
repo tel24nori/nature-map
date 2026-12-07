@@ -31,7 +31,7 @@ main{flex:1; position:relative; overflow:hidden}
 /* ---- Map view ---- */
 #view-map{position:absolute; inset:0; display:flex; flex-direction:column}
 #map{flex:1; width:100%; z-index:1}
-.fab{position:absolute; right:14px; z-index:1100; width:50px; height:50px; border-radius:50%; border:none; box-shadow:0 4px 14px rgba(18,36,26,.35); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center}
+.fab{position:absolute; right:14px; z-index:1100; width:50px; height:50px; border-radius:50%; border:none; box-shadow:0 4px 14px rgba(18,36,26,.35); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:bottom .18s ease}
 #btn-locate{bottom:100px; background:#fffdf6; color:var(--green)}
 #btn-submit-map{left:14px; right:auto; bottom:112px; width:auto; height:42px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
 /* 投稿フォームのタブ切替（新規スポット／既存スポットへコメント） */
@@ -465,7 +465,7 @@ function distText(s){ var d=distOf(s); if(d==null) return ''; return '現在地�
 function routeSpan(s){ var d=distText(s); if(!d) return ''; return '<span data-route="'+s.id+'">'+d+'</span>'; }
 var routeCache={};
 function fmtDur(sec){ var m=Math.round(sec/60); if(m<60) return '約'+m+'分'; var h=Math.floor(m/60), mm=m%60; return '約'+h+'時間'+(mm? mm+'分':''); }
-function applyRoute(id, text){ if(!text) return; Array.prototype.forEach.call(document.querySelectorAll('[data-route="'+id+'"]'), function(el){ el.textContent=text; }); }
+function applyRoute(id, text){ if(!text) return; Array.prototype.forEach.call(document.querySelectorAll('[data-route="'+id+'"]'), function(el){ el.textContent=text; }); layoutMapFabs(); }
 function requestRoute(s){
 if(!myLoc||s.lat==null||s.lng==null) return;
 var key=s.id+'@'+myLoc.lat.toFixed(3)+','+myLoc.lng.toFixed(3);
@@ -569,8 +569,26 @@ sh.innerHTML=(s.photos&&s.photos.length? '<img src="'+s.photos[0]+'" alt="">': '
 sh.classList.add('open');
 requestRoute(s);
 $('sheet-go').addEventListener('click', function(){ openDetail(s.id);});
+layoutMapFabs();
 }
-map.on('click', function(){ $('map-sheet').classList.remove('open');});
+/* シート表示中は下部ボタン類をシートの実高＋余白分だけ上へ逃がし、閉じたら元の位置に戻す。
+   シートの高さはテキスト量で変わるため固定値ではなく offsetHeight で実測する。 */
+function layoutMapFabs(){
+var sh=$('map-sheet'), sub=$('btn-submit-map'), add=$('btn-add'), loc=$('btn-locate');
+if(!sh.classList.contains('open')){
+if(sub) sub.style.bottom='';
+if(add) add.style.bottom='';
+if(loc) loc.style.bottom='';
+return;
+}
+var base=10+sh.offsetHeight+12;
+if(sub) sub.style.bottom=base+'px';
+var y=base;
+if(add && add.offsetParent!==null){ add.style.bottom=y+'px'; y+=add.offsetHeight+10; }
+if(loc) loc.style.bottom=y+'px';
+}
+window.addEventListener('resize', layoutMapFabs);
+map.on('click', function(){ $('map-sheet').classList.remove('open'); layoutMapFabs();});
 
 /* ---------- Geolocation ---------- */
 function locate(fly){
@@ -597,7 +615,7 @@ $('tab-map').classList.toggle('active', v==='map');
 $('tab-list').classList.toggle('active', v==='list');
 $('view-map').style.display = v==='map'? 'flex':'none';
 $('view-list').classList.toggle('open', v==='list');
-if(v==='map') setTimeout(function(){ map.invalidateSize();},50);
+if(v==='map'){ layoutMapFabs(); setTimeout(function(){ map.invalidateSize(); layoutMapFabs();},50); }
 }
 $('tab-map').addEventListener('click', function(){ showView('map');});
 $('tab-list').addEventListener('click', function(){ showView('list');});
@@ -681,6 +699,7 @@ if(i>=0) mapCats.splice(i,1); else mapCats.push(c);
 syncChips(this, 'data-mcat', mapCats, '全て');
 renderMarkers();
 if(curSpot && !catsMatch(curSpot, mapCats)) $('map-sheet').classList.remove('open');
+layoutMapFabs();
 });
 
 /* ---------- Detail ---------- */
