@@ -5,6 +5,7 @@
 - スポットデータをサーバー上の spots.json から読み込む（開くたびに最新化）
 """
 import pathlib
+import re
 
 BASE = pathlib.Path.home() / "workspace/nature-map-app"
 src = (BASE / "index.html").read_text(encoding="utf-8")
@@ -35,8 +36,7 @@ src = src.replace(
     "$('d-del').addEventListener('click', function(){",
     "var dd=$('d-del'); if(dd) dd.addEventListener('click', function(){")
 
-remote_fetch = """
-/* 公開版：スポットはサーバーの spots.json を正とする（開くたびに最新化） */
+public_fetch = """/* 公開版：スポットはサーバーの spots.json を正とする（開くたびに最新化） */
 fetch('../spots.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(list){
   if(!Array.isArray(list) || !list.length) return;
   list.forEach(function(s){
@@ -45,11 +45,16 @@ fetch('../spots.json', {cache:'no-store'}).then(function(r){ return r.json(); })
     });
   });
   spots = list; saveSpots(spots); renderAll();
-}).catch(function(){});
-"""
-anchor = "var spots=loadSpots(), favs=loadFavs();"
-assert anchor in src
-src = src.replace(anchor, anchor + remote_fetch)
+}).catch(function(){});"""
+# 編集版のマージ型取り込みブロック（マーカー区間）を、公開版の全置換型ブロックに差し替える。
+# 公開版は閲覧専用で端末側の編集が無いため、従来どおりサーバー内容で全置換する。
+_fetch_block = re.compile(
+    r"/\* === spots\.json 取り込み（編集版：段階1）開始 === \*/"
+    r".*?"
+    r"/\* === spots\.json 取り込み（編集版：段階1）終了 === \*/",
+    re.S)
+assert _fetch_block.search(src), "editing-version fetch block not found in index.html"
+src = _fetch_block.sub(lambda m: public_fetch, src)
 
 (BASE / "public" / "index.html").write_text(src, encoding="utf-8")
 print("public/index.html regenerated")
