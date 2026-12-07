@@ -393,7 +393,17 @@ fetch('https://tel24nori.github.io/nature-map/spots.json', {cache:'no-store'}).t
     });
   });
   spots = list; saveSpots(spots); renderAll();
-}).catch(function(){});
+}).catch(function(){
+  /* オフライン時フォールバック：同梱の spots.json を読み込む。
+     同梱データは写真パスを変換せずそのまま採用し、同梱に無い端末側スポットは保持する。 */
+  fetch('spots.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(list){
+    if(!Array.isArray(list) || !list.length) return;
+    var ids={};
+    list.forEach(function(s){ ids[s.id]=true; });
+    var extra=spots.filter(function(s){ return !ids[s.id]; });
+    spots = list.concat(extra); saveSpots(spots); renderAll();
+  }).catch(function(){});
+});
 
 var myLoc=null, curCats=[], curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
 
