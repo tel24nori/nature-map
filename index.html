@@ -383,6 +383,37 @@ function saveSpots(s){ localStorage.setItem(LS_SPOTS, JSON.stringify(s));}
 function loadFavs(){ try{ return JSON.parse(localStorage.getItem(LS_FAVS)||'[]');}catch(e){ return [];}}
 function saveFavs(f){ localStorage.setItem(LS_FAVS, JSON.stringify(f));}
 var spots=loadSpots(), favs=loadFavs();
+/* === spots.json 取り込み（編集版：段階1）開始 === */
+/* サーバーの spots.json を取り込み、端末のデータとマージする（無条件の全置換はしない）。
+   - サーバーにある id：サーバーを正として取り込む。ただし端末で編集した文章項目
+     （name/address/parking/fee/season/memo）と写真は、loadSpots の移行処理と同じ
+     考え方で端末側を保持し、空欄はサーバーで補う。category / also はサーバーを正とする。
+   - サーバーに無い端末側スポット（自分で追加したスポット等）：そのまま保持する。
+   - サーバーにあって端末に無いスポット：追加する。
+   - 取得に失敗した場合は何もしない（SEED＋localStorage の現行データで動作する）。 */
+fetch('./spots.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(list){
+  if(!Array.isArray(list) || !list.length) return;
+  var byId={};
+  spots.forEach(function(s){ byId[s.id]=s; });
+  var merged=spots.slice(), changed=false;
+  list.forEach(function(sv){
+    var local=byId[sv.id];
+    if(!local){
+      merged.push(JSON.parse(JSON.stringify(sv)));
+      changed=true;
+      return;
+    }
+    var m=JSON.parse(JSON.stringify(sv));
+    ['name','address','parking','fee','season','memo'].forEach(function(k){
+      if(local[k]) m[k]=local[k];
+    });
+    if(Array.isArray(local.photos) && local.photos.length) m.photos=local.photos.slice();
+    var idx=merged.indexOf(local);
+    if(idx>=0 && JSON.stringify(merged[idx])!==JSON.stringify(m)){ merged[idx]=m; changed=true; }
+  });
+  if(changed){ spots=merged; try{ saveSpots(spots); }catch(e){} renderAll(); }
+}).catch(function(){});
+/* === spots.json 取り込み（編集版：段階1）終了 === */
 var myLoc=null, curCats=[], curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
 
 function $(id){ return document.getElementById(id);}
