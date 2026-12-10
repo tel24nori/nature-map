@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="自然界隈マップ">
 <link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
 <style>
 :root{
 --green:#22432e; --green2:#3e6b34; --moss:#6a994e; --gold:#d9a441; --gold2:#e9c46a;
@@ -31,6 +32,9 @@ main{flex:1; position:relative; overflow:hidden}
 /* ---- Map view ---- */
 #view-map{position:absolute; inset:0; display:flex; flex-direction:column}
 #map{flex:1; width:100%; z-index:1}
+/* 淡色地図（ソフト）用：タイルレイヤーのコンテナだけに色調フィルタを適用する。
+   ピン（マーカーペイン）・詳細カード・操作ボタンには影響しない。 */
+.leaflet-layer.nm-tile-soft{-webkit-filter:saturate(.55) contrast(.84) brightness(1.04); filter:saturate(.55) contrast(.84) brightness(1.04)}
 .fab{position:absolute; right:14px; z-index:1100; width:50px; height:50px; border-radius:50%; border:none; box-shadow:0 4px 14px rgba(18,36,26,.35); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:bottom .18s ease}
 #btn-locate{bottom:100px; background:#fffdf6; color:var(--green)}
 #btn-submit-map{left:14px; right:auto; bottom:112px; width:auto; height:42px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
@@ -316,6 +320,8 @@ textarea{min-height:74px; resize:vertical}
 <div id="toast"></div>
 
 <script src="lib/leaflet.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/leaflet-maplibre-gl.js"></script>
 <script>
 (function(){
 "use strict";
@@ -510,7 +516,24 @@ function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else 
    - 基本出典「地理院タイル」＋地理院タイル一覧ページへのリンクを常時表示する
    - 標準地図のズーム5〜8（データソース：小縮尺地図（500万分1））では、
      GEBCO・海上保安庁許可・VMAP0 の追加出典を併記する
-   - ズーム2〜4は全球タイル（データソース：地球地図（標高））で、追加出典は不要 */
+   - 標準地図のズーム2〜4は全球タイル（データソース：地球地図（標高））で、追加出典は不要
+   - 淡色地図のズーム5〜8（データソース：小縮尺地図（500万分1））では、
+     VMAP0 の追加出典のみを併記する（GEBCO・海上保安庁許可は不要）
+   - 淡色地図のズーム2〜8全球タイル（データソース：Vector Map Level 0）でも
+     VMAP0 の追加出典が必要なため、淡色地図ではズーム2〜8を通して VMAP0 を表示する
+   - 淡色地図のズーム9以上は追加出典なし
+   - 淡色地図（ソフト）は淡色地図と同一タイル・同一出典で、タイルレイヤーの
+     コンテナにだけ CSS フィルタ（彩度・コントラスト・明度）を適用し、
+     地名・道路の主張を弱めたもの。タイル画像そのものは加工していないため
+     出典条件は淡色地図と同一。フィルタはレジストリの tileClass で切り替える。
+   - ベクター（OpenFreeMap）は MapLibre GL JS＋leaflet-maplibre-gl で背景だけを
+     ベクター描画する併用方式（ピンは Leaflet 側のまま）。スタイルは自前の
+     style-naturemap.json（Positron 土台・3段階の色調をズーム補間で定義）。
+     出典は OpenFreeMap の公式指定文言を Leaflet 側 attributionControl に
+     常時表示し、GL 側のコントロールは無効化する（type:'vector' の定義）。
+   現在の選択は vector（ベクター（OpenFreeMap）・正式採用）。
+   ラスターに戻す場合は 'palesoft'（淡色地図（ソフト））、'pale'（淡色地図）、
+   'std'（標準地図）のいずれかに MAP_LAYER_ID を戻す（定義は削除せず残してある）。 */
 var MAP_LAYERS={
   std:{
     name:'標準地図',
@@ -520,9 +543,35 @@ var MAP_LAYERS={
     extraAttribution:[
       { minZoom:5, maxZoom:8, text:'The bathymetric contours are derived from those contained within the GEBCO Digital Atlas, published by the BODC on behalf of IOC and IHO (2003) (https://www.gebco.net) / 海上保安庁許可第292502号（水路業務法第25条に基づく類似刊行物） / Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.' }
     ]
+  },
+  pale:{
+    name:'淡色地図',
+    url:'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+    maxZoom:18,
+    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
+    extraAttribution:[
+      { minZoom:2, maxZoom:8, text:'Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.' }
+    ]
+  },
+  palesoft:{
+    name:'淡色地図（ソフト）',
+    url:'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+    maxZoom:18,
+    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
+    extraAttribution:[
+      { minZoom:2, maxZoom:8, text:'Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.' }
+    ],
+    tileClass:'nm-tile-soft'
+  },
+  vector:{
+    name:'ベクター（OpenFreeMap）',
+    type:'vector',
+    style:'style-naturemap.json',
+    attribution:'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    extraAttribution:[]
   }
 };
-var MAP_LAYER_ID='std';
+var MAP_LAYER_ID='vector';
 var baseLayer=null;
 var currentExtraAttr='';
 function extraAttrForZoom(def, z){
@@ -547,7 +596,13 @@ var map=null;
 try{
   map=L.map('map',{minZoom:4}).setView([34.85,135.75],8);
   var layerDef=MAP_LAYERS[MAP_LAYER_ID];
-  baseLayer=L.tileLayer(layerDef.url,{maxZoom:layerDef.maxZoom, attribution:layerDef.attribution}).addTo(map);
+  if(layerDef.type==='vector'){
+    // ベクター方式：背景だけ MapLibre GL で描画し、出典は Leaflet 側に寄せる
+    baseLayer=L.maplibreGL({style:layerDef.style, attributionControl:false}).addTo(map);
+    map.attributionControl.addAttribution(layerDef.attribution);
+  }else{
+    baseLayer=L.tileLayer(layerDef.url,{maxZoom:layerDef.maxZoom, attribution:layerDef.attribution, className:layerDef.tileClass||''}).addTo(map);
+  }
   syncAttribution();
   map.on('zoomend', syncAttribution);
 }catch(e){
