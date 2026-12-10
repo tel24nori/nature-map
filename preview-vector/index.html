@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>natureMAP</title>
+<meta name="description" content="大学生のドライブ向け、関西の高原・夜景スポットマップ">
+<meta name="theme-color" content="#22432e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="自然界隈マップ">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<style>
+:root{
+--green:#22432e; --green2:#3e6b34; --moss:#6a994e; --gold:#d9a441; --gold2:#e9c46a;
+--bg:#12241a; --card:#fffdf6; --ink:#2b2118; --muted:#7a7263; --line:#e5ddc9;
+--paper:#f6f1e3; --sage:#e9eedd;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%; margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; color:var(--ink); background:var(--paper); display:flex; flex-direction:column}
+header{background:linear-gradient(135deg,#1d3a27 0%,#2c5233 55%,#3e6b34 100%); color:#fdf6e0; padding:calc(env(safe-area-inset-top) + 12px) 14px 12px; display:flex; align-items:center; gap:10px; z-index:1200; box-shadow:0 2px 14px rgba(18,36,26,.35); border-bottom:2px solid rgba(217,164,65,.55)}
+header h1{font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:18px; margin:0; font-weight:700; letter-spacing:.08em; flex:1; text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.hbtn{background:rgba(253,246,224,.13); color:#fdf6e0; border:1px solid rgba(253,246,224,.35); border-radius:999px; padding:7px 13px; font-size:13px; cursor:pointer}
+.hbtn.active{background:var(--gold2); color:#22432e; font-weight:700; border-color:var(--gold2)}
+main{flex:1; position:relative; overflow:hidden}
+/* ---- Map view ---- */
+#view-map{position:absolute; inset:0; display:flex; flex-direction:column}
+#map{flex:1; width:100%; z-index:1}
+/* 淡色地図（ソフト）用：タイルレイヤーのコンテナだけに色調フィルタを適用する。
+   ピン（マーカーペイン）・詳細カード・操作ボタンには影響しない。 */
+.leaflet-layer.nm-tile-soft{-webkit-filter:saturate(.55) contrast(.84) brightness(1.04); filter:saturate(.55) contrast(.84) brightness(1.04)}
+.fab{position:absolute; right:14px; z-index:1100; width:50px; height:50px; border-radius:50%; border:none; box-shadow:0 4px 14px rgba(18,36,26,.35); font-size:21px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:bottom .18s ease}
+#btn-locate{bottom:100px; background:#fffdf6; color:var(--green)}
+#btn-submit-map{left:14px; right:auto; bottom:112px; width:auto; height:42px; padding:0 14px; border-radius:999px; font-size:13px; font-weight:700; background:rgba(253,246,224,.95); color:#2c5233; border:1.5px solid var(--gold2)}
+/* 投稿フォームのタブ切替（新規スポット／既存スポットへコメント） */
+.subtabs{display:flex; gap:8px; padding:12px 14px 0}
+.subtab{flex:1; border:1.5px solid var(--gold2); background:#fffdf6; color:#5c5342; border-radius:999px; padding:10px 6px; font-size:13.5px; font-weight:700; cursor:pointer}
+.subtab.active{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border-color:#2c5233}
+/* map category filter chips (overlay on map, horizontal scroll) */
+.map-chips{position:absolute; top:10px; left:10px; right:10px; z-index:1100; display:flex; gap:7px; flex-wrap:nowrap; overflow-x:auto; margin:0; padding:2px 2px 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
+.map-chips::-webkit-scrollbar{display:none}
+.map-chips .chip{flex:0 0 auto; background:rgba(255,253,246,.93); box-shadow:0 2px 8px rgba(18,36,26,.25)}
+.map-chips .chip.active{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border-color:#2c5233}
+#btn-add{bottom:34px; background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; font-size:26px; border:2px solid rgba(233,196,106,.8)}
+.pin-num{background:#ffffff; color:#4a7c3a; border:1.5px solid #ddd5bf; border-radius:50%; width:27px; height:27px; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 5px rgba(60,60,40,.28)}
+.pin-num.night{color:#555a8c}
+.pin-wrap{position:relative; width:28px; height:28px}
+.pin-wrap .pin-num{position:absolute; left:0; top:0}
+.pin-num svg{width:15px; height:15px; display:block}
+.pin-badge{display:none}
+.pin-num.cafe{color:#7d5a34}
+.pin-num.scenic{color:#c07a2e}
+.pin-num.momiji{color:#c0452f}
+.me-dot{background:#2f6fd0; border:3px solid #fff; border-radius:50%; width:18px; height:18px; box-shadow:0 0 0 6px rgba(47,111,208,.22)}
+/* popup card on map */
+#map-sheet{position:absolute; left:10px; right:10px; bottom:10px; z-index:1050; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 8px 28px rgba(43,33,24,.25); padding:10px; display:none}
+#map-sheet.open{display:flex; gap:10px; align-items:center}
+#map-sheet img{width:74px; height:74px; object-fit:cover; border-radius:14px; background:var(--sage)}
+#map-sheet .noimg{width:74px; height:74px; border-radius:14px; background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
+#map-sheet h3{margin:0 0 3px; font-size:16px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.03em}
+#map-sheet p{margin:0; font-size:12px; color:var(--muted)}
+#map-sheet .go{margin-left:auto; background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border:none; border-radius:12px; padding:10px 12px; font-size:13px; white-space:nowrap; cursor:pointer}
+/* ---- List view ---- */
+#view-list{position:absolute; inset:0; overflow-y:auto; padding:14px 12px 110px; display:none; background:radial-gradient(circle at 15% 0%, #fdf8ea 0%, transparent 55%),radial-gradient(circle at 90% 30%, #eef3da 0%, transparent 50%),var(--paper)}
+#view-list.open{display:block}
+.searchbar{display:flex; gap:8px; margin-bottom:10px}
+.searchbar input{flex:1; padding:12px 14px; border:1px solid var(--line); border-radius:999px; font-size:15px; background:#fffdf6; box-shadow:inset 0 1px 4px rgba(43,33,24,.06)}
+.chips{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px}
+.chip{border:1px solid var(--line); background:#fffdf6; color:#5c5342; border-radius:999px; padding:6px 13px; font-size:13px; cursor:pointer}
+.chip.active{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; border-color:#2c5233}
+.rowline{display:flex; gap:8px; margin-bottom:12px}
+.rowline select{flex:1; padding:9px; border:1px solid var(--line); border-radius:12px; background:#fffdf6; font-size:14px; color:var(--ink)}
+.card{background:var(--card); border:1px solid #efe7d2; border-radius:20px; overflow:hidden; margin-bottom:12px; box-shadow:0 3px 12px rgba(43,33,24,.09); display:flex; cursor:pointer}
+.card img,.card .noimg{width:108px; min-height:108px; object-fit:cover; background:var(--sage); flex-shrink:0}
+.card .noimg{background:linear-gradient(160deg,#6a994e,#2c5233); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
+.card .body{padding:11px 12px; flex:1; min-width:0}
+.card h3{margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:6px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.02em}
+.badge{font-size:11px; padding:2px 8px; border-radius:999px; background:#e6efdb; color:#3e6b34; font-weight:700; white-space:nowrap; border:1px solid #cfdfba}
+.badge.night{background:#e3e6f5; color:#3c4470; border-color:#c3c9e6}
+.badge.cafe{background:#f3e7d3; color:#6d4c26; border-color:#e0cba3}
+.badge.scenic{background:#fbeed3; color:#96581c; border-color:#f0d49a}
+.badge.momiji{background:#fbe3d3; color:#a02c1a; border-color:#f0bfa3}
+.badge.flower{background:#fbe3ee; color:#a03d6d; border-color:#f0bcd4}
+.badge.snow{background:#e2eef8; color:#33608c; border-color:#bcd6ee}
+.card p{margin:2px 0; font-size:12.5px; color:var(--muted)}
+.favbtn{border:none; background:none; font-size:21px; cursor:pointer; color:#d8cfb8; padding:4px}
+.favbtn.on{color:var(--gold)}
+.dist{color:#3e6b34; font-weight:700}
+.empty{text-align:center; color:var(--muted); padding:36px 10px; font-size:14px; line-height:1.7}
+/* ---- Overlays (detail / form) ---- */
+.overlay{position:fixed; inset:0; background:var(--paper); z-index:2000; overflow-y:auto; display:none}
+.overlay.open{display:block}
+.obar{position:sticky; top:0; background:linear-gradient(135deg,#1d3a27,#2c5233); color:#fdf6e0; display:flex; align-items:center; gap:8px; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; z-index:5; border-bottom:2px solid rgba(217,164,65,.55)}
+.obar h2{font-size:16px; margin:0; flex:1; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.06em}
+.gallery{display:flex; overflow-x:auto; scroll-snap-type:x mandatory; background:#16241a; position:relative}
+.gallery img{width:100%; aspect-ratio:3/4; object-fit:cover; scroll-snap-align:center; flex-shrink:0}
+.gallery .noimg{width:100%; aspect-ratio:3/4; background:linear-gradient(160deg,#6a994e,#22432e); color:#fdf6e0; display:flex; align-items:center; justify-content:center; font-size:56px; font-weight:700; font-family:"Hiragino Mincho ProN",serif}
+.gcount{position:absolute; right:12px; bottom:10px; background:rgba(18,30,20,.6); color:#fdf6e0; font-size:12px; padding:3px 10px; border-radius:999px}
+.dbody{padding:18px 16px 120px}
+.dbody h2{margin:0 0 4px; font-size:23px; font-family:"Hiragino Mincho ProN","Yu Mincho",serif; letter-spacing:.04em; color:#22432e}
+.kv{display:flex; gap:10px; padding:10px 2px; border-bottom:1px dashed #ddd2b8; font-size:14.5px}
+.kv b{width:64px; color:#6d7f56; font-weight:700; flex-shrink:0}
+.actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:18px}
+.btn{border:none; border-radius:999px; padding:12px 18px; font-size:14.5px; cursor:pointer; text-decoration:none; display:inline-block; text-align:center}
+.btn.primary{background:linear-gradient(145deg,#4a7c3a,#2c5233); color:#fdf6e0; font-weight:700; box-shadow:0 3px 10px rgba(44,82,51,.3)}
+.btn.ghost{background:#fffdf6; border:1px solid var(--line); color:var(--ink)}
+.btn.danger{background:#fffdf6; border:1px solid #e5b4b4; color:#b3261e}
+/* form */
+form{padding:16px 16px 130px}
+label{display:block; font-size:13px; font-weight:700; color:#6d7f56; margin:14px 0 5px}
+input[type=text],input[type=number],select,textarea{width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:12px; font-size:15px; background:#fffdf6; font-family:inherit; color:var(--ink)}
+textarea{min-height:74px; resize:vertical}
+.twocol{display:flex; gap:8px}.twocol>div{flex:1}
+.mini{font-size:12px; color:var(--muted); margin-top:5px; line-height:1.6}
+.photoprev{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px}
+.photoprev figure{margin:0; position:relative}
+.photoprev img{width:76px; height:76px; object-fit:cover; border-radius:12px}
+.photoprev button{position:absolute; top:-7px; right:-7px; width:22px; height:22px; border-radius:50%; border:none; background:#b3261e; color:#fff; cursor:pointer; font-size:13px; line-height:1}
+.savebar{position:fixed; left:0; right:0; bottom:0; padding:12px 16px calc(env(safe-area-inset-bottom) + 12px); background:rgba(246,241,227,.96); z-index:2100; display:none}
+.savebar.open{display:block}
+.savebar .btn{width:100%; padding:15px; font-size:16px}
+/* map pick mode */
+#pickbar{position:fixed; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom) + 14px); z-index:3000; display:none; gap:8px}
+#pickbar.open{display:flex}
+#pickbar .btn{flex:1; box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#crosshair{position:fixed; left:50%; top:50%; transform:translate(-50%,-100%); z-index:2900; font-size:34px; display:none; pointer-events:none}
+#crosshair.open{display:block}
+#toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:rgba(24,38,28,.93); color:#fdf6e0; padding:10px 18px; border-radius:999px; font-size:13.5px; z-index:4000; display:none; white-space:nowrap}
+.hidden{display:none!important}
+#btn-add{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<h1>🌲 natureMAP</h1>
+<button class="hbtn active" id="tab-map">マップ</button>
+<button class="hbtn" id="tab-list">リスト</button>
+</header>
+
+<main>
+<!-- Map view -->
+<section id="view-map">
+<div id="map"></div>
+<div class="map-chips" id="map-cat-chips">
+<button class="chip active" data-mcat="全て">全て</button>
+<button class="chip" data-mcat="高原">高原</button>
+<button class="chip" data-mcat="絶景">絶景</button>
+<button class="chip" data-mcat="夜景">夜景</button>
+<button class="chip" data-mcat="紅葉">紅葉</button>
+<button class="chip" data-mcat="お花">お花</button>
+<button class="chip" data-mcat="雪">雪</button>
+<button class="chip" data-mcat="喫煙可能喫茶店">喫煙可能喫茶店</button>
+<button class="chip" data-mcat="その他">その他</button>
+</div>
+<button class="fab" id="btn-locate" title="現在地を表示" style="width:auto; padding:0 16px; border-radius:999px; font-size:14px; font-weight:700; gap:6px">◎ 現在地</button>
+<button class="fab" id="btn-add" title="スポットを追加">＋</button>
+<button class="fab" id="btn-submit-map">📮 投稿・コメント</button>
+<div id="map-sheet"></div>
+</section>
+
+<!-- List view -->
+<section id="view-list">
+<div class="searchbar">
+<input type="text" id="q" placeholder="スポット名・場所で検索">
+</div>
+<div class="chips" id="cat-chips">
+<button class="chip active" data-cat="すべて">すべて</button>
+<button class="chip" data-cat="高原">高原</button>
+<button class="chip" data-cat="絶景">絶景</button>
+<button class="chip" data-cat="夜景">夜景</button>
+<button class="chip" data-cat="紅葉">紅葉</button>
+<button class="chip" data-cat="お花">お花</button>
+<button class="chip" data-cat="雪">雪</button>
+<button class="chip" data-cat="喫煙可能喫茶店">喫煙可能喫茶店</button>
+<button class="chip" data-cat="その他">その他</button>
+<button class="chip" data-cat="お気に入り">★ お気に入り</button>
+</div>
+<div class="rowline">
+<select id="pref-sel"><option value="">府県：すべて</option></select>
+<select id="sort-sel">
+<option value="new">並び替え：新着順</option>
+<option value="near">並び替え：近い順</option>
+<option value="name">並び替え：名前順</option>
+</select>
+</div>
+<button class="btn ghost" id="btn-locate2" style="width:100%; margin-bottom:12px">◎ 現在地を取得して距離を表示</button>
+<button class="btn ghost" id="btn-submit-list" style="width:100%; margin-bottom:12px">📮 新しいスポットを投稿する（確認後に公開されます）</button>
+<button class="btn ghost" id="btn-comment-list" style="width:100%; margin-bottom:12px">💬 既存スポットへコメント・情報を送る</button>
+<div id="cards"></div>
+</section>
+</main>
+
+<!-- Detail overlay -->
+<div class="overlay" id="detail">
+<div class="obar">
+<button class="hbtn" id="detail-back">← 戻る</button>
+<h2>スポット詳細</h2>
+<button class="hbtn" id="detail-fav">☆</button>
+<button class="hbtn" id="detail-share">共有</button>
+</div>
+<div class="gallery" id="detail-gallery"></div>
+<div class="dbody" id="detail-body"></div>
+</div>
+
+<!-- Form overlay -->
+<div class="overlay" id="submitview">
+<div class="obar">
+<button class="hbtn" id="submit-cancel">← 戻る</button>
+<h2 id="submit-title">スポットを投稿</h2>
+</div>
+<div class="subtabs">
+<button type="button" class="subtab active" id="tab-newspot">📮 新しいスポット</button>
+<button type="button" class="subtab" id="tab-comment">💬 既存スポットへ</button>
+</div>
+<form id="submit-form" action="https://formsubmit.co/yuantianh32@gmail.com" method="POST" enctype="multipart/form-data" style="padding:14px 14px 40px">
+<input type="hidden" name="_subject" value="投稿が届きました">
+<input type="hidden" name="_template" value="table">
+<input type="hidden" name="_captcha" value="false">
+<input type="hidden" name="_next" value="https://tel24nori.github.io/nature-map/public/?posted=1">
+<p class="mini">おすすめのスポットを教えてください。内容を確認してから公開します（すぐには表示されません）。</p>
+<label>スポット名 *</label>
+<input type="text" id="s-name" name="スポット名" required placeholder="例：○○高原">
+<label>カテゴリ</label>
+<select id="s-cat" name="カテゴリ">
+<option>高原</option><option>絶景</option><option>夜景</option><option>紅葉</option><option>お花</option><option>雪</option><option>喫煙可能喫茶店</option><option>その他</option>
+</select>
+<label>場所・住所</label>
+<input type="text" id="s-addr" name="場所・住所" placeholder="例：○○市○○町">
+<label>駐車場・料金・見頃など知っていること</label>
+<textarea id="s-info" name="駐車場・料金・見頃など" placeholder="例：駐車場は無料で20台くらい。見頃は11月。道が細いので注意"></textarea>
+<label>おすすめポイント・コメント *</label>
+<textarea id="s-comment" name="おすすめポイント・コメント" required placeholder="どんな場所か、行ってみた感想など"></textarea>
+<label>写真（1枚まで・任意）</label>
+<input type="file" id="s-photo" name="attachment" accept="image/*">
+<p class="mini">写真は自動で縮小して送信されます。位置情報は含まれません。</p>
+<label>投稿者名（任意）</label>
+<input type="text" id="s-author" name="投稿者名" placeholder="ニックネーム可">
+<button type="submit" class="btn" id="s-send" style="width:100%; margin-top:16px">送信する</button>
+<p class="mini">送信すると、運営者の確認用メールアドレスに内容が届きます。個人情報は書かないでください。</p>
+</form>
+<form id="comment-form" action="https://formsubmit.co/yuantianh32@gmail.com" method="POST" enctype="multipart/form-data" style="padding:14px 14px 40px; display:none">
+<input type="hidden" name="_subject" value="既存スポットへのコメントが届きました">
+<input type="hidden" name="_template" value="table">
+<input type="hidden" name="_captcha" value="false">
+<input type="hidden" name="_next" value="https://tel24nori.github.io/nature-map/public/?posted=1">
+<p class="mini">掲載中のスポットへの情報の追加・訂正や、感想コメント・写真を送れます。内容を確認してから公開します（すぐには表示されません）。</p>
+<label>スポット名 *</label>
+<select id="c-spot" name="スポット名" required></select>
+<label>種類</label>
+<select id="c-kind" name="種類">
+<option>情報の追加</option>
+<option>情報の訂正</option>
+<option>感想コメント</option>
+</select>
+<label>内容・コメント *</label>
+<textarea id="c-comment" name="内容・コメント" required placeholder="追加・訂正したい情報や、行ってみた感想など"></textarea>
+<label>写真（1枚まで・任意）</label>
+<input type="file" id="c-photo" name="attachment" accept="image/*">
+<p class="mini">写真は自動で縮小して送信されます。位置情報は含まれません。</p>
+<label>投稿者名（任意）</label>
+<input type="text" id="c-author" name="投稿者名" placeholder="ニックネーム可">
+<button type="submit" class="btn" id="c-send" style="width:100%; margin-top:16px">送信する</button>
+<p class="mini">送信すると、運営者の確認用メールアドレスに内容が届きます。個人情報は書かないでください。</p>
+</form>
+</div>
+
+<div class="overlay" id="formview">
+<div class="obar">
+<button class="hbtn" id="form-cancel">← 戻る</button>
+<h2 id="form-title">スポットを追加</h2>
+</div>
+<form id="spot-form">
+<label>スポット名 *</label>
+<input type="text" id="f-name" required placeholder="例：砥峰高原">
+<label>カテゴリ</label>
+<select id="f-cat">
+<option>高原</option><option>絶景</option><option>夜景</option><option>紅葉</option><option>お花</option><option>雪</option><option>喫煙可能喫茶店</option><option>その他</option>
+</select>
+<div class="twocol">
+<div><label>府県</label>
+<select id="f-pref">
+<option value="">未選択</option><option>大阪府</option><option>京都府</option><option>兵庫県</option>
+<option>奈良県</option><option>滋賀県</option><option>和歌山県</option><option>その他</option>
+</select></div>
+<div><label>住所・エリア</label><input type="text" id="f-addr" placeholder="例：神崎郡神河町"></div>
+</div>
+<div class="twocol">
+<div><label>緯度</label><input type="number" step="any" id="f-lat" placeholder="35.1534"></div>
+<div><label>経度</label><input type="number" step="any" id="f-lng" placeholder="134.6919"></div>
+</div>
+<p class="mini">座標があると地図にピンが立ちます。
+<a href="#" id="pick-on-map">地図で選ぶ</a> ／ <a href="#" id="use-myloc">現在地を使う</a> ／
+<a id="coord-lookup" href="https://www.google.com/maps" target="_blank" rel="noopener">Googleマップで座標を調べる</a>
+</p>
+<div class="twocol">
+<div><label>駐車場</label><input type="text" id="f-parking" placeholder="例：あり（有料）"></div>
+<div><label>料金</label><input type="text" id="f-fee" placeholder="例：無料"></div>
+</div>
+<label>見頃・ベストシーズン</label>
+<input type="text" id="f-season" placeholder="例：10〜11月（ススキ）">
+<label>メモ</label>
+<textarea id="f-memo" placeholder="道の様子、注意点など"></textarea>
+<label>写真（最大4枚）</label>
+<input type="file" id="f-photos" accept="image/*" multiple>
+<div class="photoprev" id="photo-prev"></div>
+</form>
+</div>
+<div class="savebar" id="savebar"><button class="btn primary" id="form-save">保存する</button></div>
+
+<div id="crosshair">📍</div>
+<div id="pickbar">
+<button class="btn ghost" id="pick-cancel">やめる</button>
+<button class="btn primary" id="pick-ok">この位置に決定</button>
+</div>
+<div id="toast"></div>
+
+<script src="lib/leaflet.js"></script>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/leaflet-maplibre-gl.js"></script>
+<script>
+(function(){
+"use strict";
+var LS_SPOTS='shizen-map-spots-preview-vector-v1', LS_FAVS='shizen-map-favs-preview-vector-v1', LS_INIT='shizen-map-init-preview-vector-v1';
+var SEED=[
+{id:'seed-tonomine', name:'砥峰高原', category:'高原', prefecture:'兵庫県', address:'神崎郡神河町川上801', lat:35.1534, lng:134.6919, parking:'あり（秋季のみ有料：乗用車500円）', fee:'無料', season:'ススキ：9月下旬〜11月上旬（黄金色は10月中旬〜下旬）', memo:'標高約900mのススキ草原。映画・ドラマのロケ地。一周コース約3.1km。冬季（12月〜3月下旬）は積雪で通行止め', photos:['photos/tonomine-1.jpg','photos/tonomine-2.jpg'], createdAt:1},
+{id:'seed-soni', name:'曽爾高原', category:'高原', prefecture:'奈良県', address:'宇陀郡曽爾村太良路', lat:34.5179, lng:136.1604, parking:'あり（野口駐車場：普通車800円・終日）', fee:'無料', season:'ススキ：10月上旬〜11月下旬', memo:'約40haのススキ草原。夕暮れは金色に染まる。秋の土日祝は駐車場が大混雑（待ち時間が出ることも）。秋は「山灯り」イベントあり', photos:['photos/soni-1.jpg','photos/soni-2.jpg'], createdAt:2},
+{id:'seed-aoyama', name:'青山高原', category:'高原', prefecture:'三重県', address:'伊賀市勝地', lat:34.6891, lng:136.2763, parking:'あり（無料、第1〜第6駐車場）', fee:'無料', season:'ツツジ：春／ススキ：秋', memo:'標高約800m、伊賀市と津市にまたがる高原。「関西の軽井沢」。国内最大級の風車群が尾根に並ぶ。三角点（756m）から伊勢湾を一望。尾根沿いのドライブウェイは無料。冬季はトイレ閉鎖', photos:['photos/aoyama-1.jpg','photos/aoyama-2.jpg','photos/aoyama-3.jpg','photos/aoyama-4.jpg'], createdAt:3},
+{id:'seed-oishi', name:'生石高原', category:'高原', prefecture:'和歌山県', address:'海草郡紀美野町中田899-29', lat:34.105, lng:135.3274, parking:'あり（無料）', fee:'無料', season:'ススキ：10月上旬〜11月中旬', memo:'標高870mのススキ草原。山頂の岩場からは紀伊水道まで見渡せる。星空もきれい。今季のススキは見頃過ぎ、来秋が本番', photos:['photos/oishi-1.jpg','photos/oishi-2.jpg'], createdAt:4},
+{id:'seed-maya', name:'摩耶山 掬星台', category:'夜景', prefecture:'兵庫県', address:'神戸市灘区摩耶山町2-2', lat:34.7321, lng:135.2047, parking:'あり（摩耶山天上寺前駐車場：有料・1回500〜700円程度、展望台まで徒歩約10〜15分）', fee:'無料', season:'夜景：11月〜2月がベスト', memo:'日本三大夜景のひとつ「1000万ドルの夜景」。標高約700m。山頂は市街地より5〜7℃低いので防寒必須。まやビューラインは火曜定休', photos:['photos/maya-1.jpg','photos/maya-2.jpg'], createdAt:5},
+{id:'seed-wakakusa', name:'若草山 山頂展望台', category:'夜景', prefecture:'奈良県', address:'奈良市春日野町', lat:34.6911, lng:135.8544, parking:'あり（山頂駐車場：無料）', fee:'奈良奥山ドライブウェイ往復700円（普通車）', season:'夜景：通年（ドライブウェイは5:00〜23:00）', memo:'新日本三大夜景。標高342m。山頂から奈良盆地の夜景が広がる。徒歩の開山は3月第3土曜〜12月第2日曜（今季は12月13日まで）、夜景は車でのアクセスが基本', photos:['photos/wakakusa-1.jpg','photos/wakakusa-2.jpg'], createdAt:6},
+{id:'seed-takeda', name:'竹田城跡', category:'絶景', prefecture:'兵庫県', address:'朝来市和田山町竹田古城山169番地', lat:35.3006, lng:134.829, parking:'あり（山城の郷駐車場：普通車100台ほか複数）', fee:'観覧料500円（高校生以上、中学生以下無料）', season:'雲海：9月下旬〜12月上旬（早朝）', memo:'「天空の城」。標高約354mの山頂の石垣遺跡。雲海は晩秋のよく晴れた冷え込む朝が狙い目で、向かいの立雲峡から眺めるのもおすすめ。山城の郷から徒歩約40分。開城時間は季節で変動（6〜12月初旬は5:00〜17:00、冬期は10:00〜15:00、1月4日〜2月末は閉山）。雲海シーズンの土日祝早朝は駐車場が混雑', photos:['photos/takeda-1.jpg','photos/takeda-2.jpg'], createdAt:7},
+{id:'seed-higashirokko', name:'東六甲展望台', category:'夜景', prefecture:'兵庫県', address:'西宮市越水社家郷山1-68', lat:34.7619, lng:135.2964, parking:'あり（無料・約40台）', fee:'芦有ドライブウェイ通行料のみ（普通車410円〜）', season:'夜景：11月〜2月がベスト', memo:'標高645m、芦有ドライブウェイ内の展望台。日本夜景遺産・夜景100選で、ドラマ「半沢直樹」のロケ地。大阪平野から神戸港までの大パノラマで、車内からも観賞できる。3〜12月は24時間開放（1・2月は7:00〜24:00）。週末は駐車場が混雑', photos:['photos/higashirokko-1.jpg','photos/higashirokko-2.jpg'], createdAt:8},
+{id:'seed-venus', name:'ビーナスブリッジ', category:'夜景', prefecture:'兵庫県', address:'神戸市中央区諏訪山町', lat:34.6853, lng:135.178, parking:'あり（無料・約30台）', fee:'無料', season:'夜景：通年', memo:'諏訪山公園の8の字ループ橋（全長約90m）。神戸の街に突き出す形で、ハーバーランドやメリケンパークの夜景が間近に迫る。三宮から近くデートの定番。ビーナステラスには愛の鍵モニュメント。注意：再度山ドライブウェイは23:00〜5:00通行禁止（二輪車は終日禁止）', photos:['photos/venus-1.jpg','photos/venus-2.jpg'], createdAt:9},
+{id:'seed-garden', name:'六甲ガーデンテラス', category:'夜景', prefecture:'兵庫県', address:'神戸市灘区六甲山町五介山1877-9', lat:34.7619, lng:135.2628, parking:'あり（340台・普通車1,000円/日、繁忙日2,000円）', fee:'エリア入場無料（自然体感展望台 六甲枝垂れは大人1,000円）', season:'夜景：通年', memo:'標高約880m、六甲山上の展望エリア。「1000万ドルの夜景」。見晴らしの塔（360度パノラマ）・見晴らしのテラス・見晴らしのデッキと眺望ポイントが複数ある。レストランやショップは夜早めに閉まる店が多い', photos:['photos/garden-1.jpg','photos/garden-2.jpg'], createdAt:10},
+{id:'seed-mantoro', name:'万灯呂山展望台', category:'夜景', prefecture:'京都府', address:'綴喜郡井手町多賀大峰', lat:34.8132, lng:135.8233, parking:'あり（無料・10〜15台）', fee:'無料', season:'夜景：通年', memo:'標高約300mの山頂展望台で日本夜景遺産。眼下に木津川と井手町の灯り、遠くに京都タワーや生駒山まで望める。星空もきれい。展望台までの山道は細く、離合が難しい区間あり。夏期（7月20日〜8月31日）は登山道の開放時間に制限あり', photos:['photos/mantoro-1.jpg','photos/mantoro-2.jpg'], createdAt:11},
+{id:'seed-umanose', name:'馬の背（須磨アルプス）', category:'絶景', prefecture:'兵庫県', address:'神戸市須磨区（横尾山〜東山の岩稜帯）', lat:34.6472, lng:135.1083, parking:'須磨浦公園駐車場（平日：最初の1時間300円・以後200円/時、1日上限1,200円／土日祝：最初の1時間400円）', fee:'無料', season:'通年（春・秋が快適）', memo:'須磨アルプスのハイライト。横尾山（312m）と東山（253m）の間にある、両側が切れ落ちた花崗岩の岩稜帯。六甲全山縦走路の一部で、大阪湾と神戸の街並みを見渡せる。ロープ場や岩場があり初級〜中級者向け。滑りにくい靴が必須で、雨天・強風時は避けること。須磨浦公園駅から妙法寺駅までの縦走は約4〜5時間。車の場合は須磨浦公園に停めてピストンになる', photos:['photos/umanose-1.jpg','photos/umanose-2.jpg'], createdAt:12},
+{id:'seed-ono', name:'小野公園', category:'紅葉', prefecture:'兵庫県', address:'三田市小野（千丈寺湖畔）', lat:34.9735, lng:135.1575, parking:'あり（無料・約50台）', fee:'無料', season:'紅葉：11月中旬〜12月初旬', memo:'ラクウショウ（落羽松）の紅葉が池の水面に映る「モネの池」がSNSで話題の公園。無風の朝は鏡のようなリフレクションが狙える。紅葉シーズンは駐車場（約50台）が満車になり周辺道路も大渋滞するので、三田市も時間に余裕を持つよう呼びかけている。路上駐車は厳禁', photos:['photos/ono-1.jpg','photos/ono-2.jpg'], createdAt:13},
+{id:'seed-hoshida', name:'星のブランコ', category:'紅葉', prefecture:'大阪府', address:'交野市星田5019-1（大阪府民の森 ほしだ園地）', lat:34.8335, lng:135.6737, parking:'あり（88台・200円/時間、24時間利用可）', fee:'無料（吊り橋の利用は9:30〜16:30）', season:'紅葉：11月中旬〜12月上旬', memo:'全長280m・高さ50m、国内最大級の木床版吊り橋。橋の上から谷一面の紅葉（カエデ・コナラ）を360度見渡せる。駐車場から橋まで徒歩約50分の山道で勾配もきついので、歩きやすい靴で。現在「かわぞいの道」が通行止めで私市駅から徒歩では行けず、車での来園が前提。紅葉シーズンの土日祝は駐車場が満車になりやすい。カーナビは「ほしだ園地駐車場」で検索（「星のブランコ」だと車で行けない場所に案内されることがある）', photos:['photos/hoshida-1.jpg','photos/hoshida-2.jpg'], also:['絶景'], createdAt:14},
+{id:'seed-meta', name:'メタセコイア並木', category:'紅葉', prefecture:'滋賀県', address:'高島市マキノ町蛭口〜牧野', lat:35.4458, lng:136.0383, parking:'あり（周辺に複数・マキノ高原駐車場など）', fee:'無料', season:'紅葉：11月下旬〜12月上旬／雪：12月下旬〜2月（積雪時）', memo:'約2.4kmにわたって約500本のメタセコイアが続く並木道。秋はレンガ色に染まり、トンネルの中を車で走り抜けられるのが最大の魅力。並木沿いに駐車場やカフェがあり、車を降りて散策もできる。新緑・雪景色など季節ごとに表情が変わり、冬は雪のトンネルになる雪景色も名物', photos:['photos/meta-1.jpg','photos/meta-2.jpg'], also:['雪'], createdAt:15},
+{id:'seed-minoo', name:'箕面公園・箕面大滝', category:'紅葉', prefecture:'大阪府', address:'箕面市箕面公園1-18', lat:34.8434, lng:135.4722, parking:'園内なし（大滝上駐車場：乗用車64台ほか、または箕面駅周辺の市営・コインパーキング）', fee:'無料', season:'紅葉：11月中旬〜12月上旬', memo:'落差33mの箕面大滝と、渓谷沿いの滝道の紅葉で知られる大阪の定番。大阪市内から車で約30分。滝道は車両乗り入れ不可で、箕面駅から滝まで徒歩約40分、車の場合は大滝上駐車場から歩く。紅葉シーズンは周辺道路が大渋滞するので早めの到着がおすすめ。もみじの天ぷらが名物', photos:['photos/minoo-1.jpg','photos/minoo-2.jpg'], createdAt:16},
+{id:'seed-saikazaki', name:'雑賀崎灯台', category:'絶景', prefecture:'和歌山県', address:'和歌山市雑賀崎809-2', lat:34.1867, lng:135.1417, parking:'公共駐車場なし（近くの民間・鷹の巣駐車場：普通車300円/2時間まで）', fee:'無料（展望台は24時間開放）', season:'夕日：通年（秋〜冬の澄んだ日が特におすすめ）', memo:'崖の上に立つ白い灯台（2024年リニューアル）。展望台から紀伊水道・淡路島、晴れた日は四国まで見渡せる大パノラマ。紀伊水道に沈む夕日は「和歌山県の朝日・夕陽100選」で、日没後のマジックアワーが必見。夜は和歌山市内やマリーナシティの夜景も見える。雑賀崎の集落は「和歌山のアマルフィ」と呼ばれる。最後の上り坂はすれ違いが難しい細い道なので運転注意。強風の日が多い', photos:['photos/saikazaki-1.jpg','photos/saikazaki-2.jpg'], createdAt:17},
+{id:'seed-osakajo', name:'大阪城公園', category:'紅葉', prefecture:'大阪府', address:'大阪市中央区大阪城', lat:34.6858, lng:135.5260, parking:'あり（314台・平日1時間400円、土日祝500円、夜間1時間200円）', fee:'無料（天守閣・西の丸庭園は別途有料）', season:'紅葉：11月中旬〜12月上旬', memo:'天守閣前の推定樹齢300年を超える大イチョウと、公園東側に約1km続くイチョウ並木が見どころ。ケヤキやモミジも園内各所で色づく。イチョウの見頃は11月下旬〜12月上旬で、2026年は12月上旬に色あせ始め。', photos:['photos/osakajo-1.jpg','photos/osakajo-2.jpg'], createdAt:18},
+{id:'seed-yatayama', name:'矢田山遊びの森', category:'紅葉', prefecture:'奈良県', address:'大和郡山市矢田町2070', lat:34.6641, lng:135.7363, parking:'あり（100台・無料、8:30〜17:00）', fee:'無料', season:'紅葉：11月中旬〜12月上旬', memo:'約300haの県立自然公園。峠池の斜面に並ぶラクウショウ（落羽松）が秋にレンガ色に染まり、池の水面への映り込みが見どころ。芝生広場やハイキングコースもあり、ピクニック向き。公園までの道は細く急な山道なので運転注意。', photos:['photos/yatayama-1.jpg','photos/yatayama-2.jpg'], createdAt:19},
+{id:'seed-gozaisho', name:'御在所岳', category:'絶景', prefecture:'三重県', address:'三重県三重郡菰野町湯の山温泉', lat:35.0203, lng:136.4169, parking:'あり（御在所ロープウエイ駐車場：300台・1,000円）', fee:'ロープウエイ往復 大人2,600円', season:'紅葉：10月中旬〜11月下旬（山上から山麓へ順に）／樹氷：12月下旬〜2月', memo:'標高1,212m、鈴鹿山脈の主峰。ロープウエイで標高差約800mを約15分で上がり、山頂の富士見岩・望湖台からは伊勢湾まで見渡せる。紅葉は山上→中腹→湯の山温泉街へと約1か月かけて下りてくる。冬は樹氷も名物。紅葉シーズンの土日祝は国道477号でマイカー規制があるので注意', photos:['photos/gozaisho-1.jpg','photos/gozaisho-2.jpg','photos/gozaisho-3.jpg','photos/gozaisho-4.jpg'], also:['紅葉','雪'], createdAt:20},
+{id:'seed-odaigahara', name:'大台ヶ原', category:'高原', prefecture:'奈良県', address:'吉野郡上北山村小橡660-1', lat:34.1803, lng:136.0973, parking:'あり（山上駐車場：約200台・無料）', fee:'ドライブウェイ通行料：無料（東大台は入山無料、西大台は立入認定手数料1,000円・要事前申請）', season:'紅葉：10月中旬〜下旬／新緑：5〜6月【冬期通行止め：12月上旬〜4月中旬ごろ（この期間は駐車場・ビジターセンターも閉鎖）】', memo:'⚠冬期通行止め（12月上旬〜4月中旬ごろ）は車で行けない。標高1,695mの日出ヶ岳を主峰とする山上高原。県道40号「大台ヶ原ドライブウェイ」（通行料無料）で標高約1,570mの山上駐車場まで車で行ける。トウヒの原生林と立ち枯れの木が広がる正木ヶ原、断崖絶壁の大蛇嵓が見どころ。駐車場から日出ヶ岳まで徒歩約40分、大蛇嵓を回る東大台周回コースは約9km・約4時間。夜は光害が少なく、天の川が見えるほどの満天の星空も名物。紅葉シーズン（10月中旬〜下旬）は駐車場が早朝に満車になることもあるので早めの到着がおすすめ。ドライブウェイは冬期通行止め（12月上旬〜4月中旬ごろ、駐車場とビジターセンターも閉鎖）。日本有数の多雨地帯で天気が変わりやすく、山上は平地よりかなり冷えるので防寒・雨具必須', photos:['photos/odaigahara-1.jpg','photos/odaigahara-2.jpg'], also:['絶景','紅葉'], createdAt:21}
+];
+function loadSpots(){
+if(!localStorage.getItem(LS_INIT)){
+localStorage.setItem(LS_SPOTS, JSON.stringify(SEED));
+localStorage.setItem(LS_INIT,'1');
+}
+var list;
+try{ list=JSON.parse(localStorage.getItem(LS_SPOTS)||'[]');}catch(e){ list=[];}
+if(!Array.isArray(list)) list=[];
+var changed=false;
+// SEEDに追加された新しいスポットを、保存済みリストへ自動で取り込む
+var known={};
+list.forEach(function(s){ known[s.id]=true; });
+SEED.forEach(function(seed){
+  if(!known[seed.id]){
+    list.push(JSON.parse(JSON.stringify(seed)));
+    changed=true;
+  }
+});
+// 既存データの初期スポットで空欄の項目を補う（移行処理）
+list.forEach(function(s){
+  SEED.forEach(function(seed){
+    if(s.id!==seed.id) return;
+    if((!s.photos||!s.photos.length) && seed.photos.length){ s.photos=seed.photos.slice(); changed=true; }
+    if(seed.category && s.category!==seed.category){ s.category=seed.category; changed=true; }
+    // also（追加カテゴリ）はSEEDを正として同期する
+    if(Array.isArray(seed.also)){
+      if(JSON.stringify(s.also||null)!==JSON.stringify(seed.also)){ s.also=seed.also.slice(); changed=true; }
+    }else if(s.also){ delete s.also; changed=true; }
+    ['address','parking','fee','season','memo'].forEach(function(k){
+      if(!s[k] && seed[k]){ s[k]=seed[k]; changed=true; }
+    });
+  });
+});
+if(changed) saveSpots(list);
+return list;
+}
+function saveSpots(s){ localStorage.setItem(LS_SPOTS, JSON.stringify(s));}
+function loadFavs(){ try{ return JSON.parse(localStorage.getItem(LS_FAVS)||'[]');}catch(e){ return [];}}
+function saveFavs(f){ localStorage.setItem(LS_FAVS, JSON.stringify(f));}
+var spots=loadSpots(), favs=loadFavs();
+/* 公開版：スポットはサーバーの spots.json を正とする（開くたびに最新化） */
+fetch('spots.json', {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(list){
+  if(!Array.isArray(list) || !list.length) return;
+  list.forEach(function(s){
+    if(Array.isArray(s.photos)) s.photos = s.photos.map(function(p){
+      return (p.indexOf('http')===0 || p.indexOf('data:')===0 || p.indexOf('../')===0) ? p : p;
+    });
+  });
+  spots = list; saveSpots(spots); renderAll();
+}).catch(function(){});
+var myLoc=null, curCats=[], curSpot=null, editingId=null, formPhotos=[], galleryIdx=0;
+
+function $(id){ return document.getElementById(id);}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(function(){t.style.display='none';},2400);}
+function buildSpotOptions(){
+var sel=$('c-spot'); if(!sel) return;
+var cur=sel.value;
+sel.innerHTML=spots.map(function(s){ return '<option value="'+esc(s.name)+'">'+esc(s.name)+'</option>';}).join('');
+if(cur && spots.some(function(s){ return s.name===cur;})) sel.value=cur;
+}
+function showSubmitTab(which){
+var isNew=(which!=='comment');
+$('submit-form').style.display=isNew? '':'none';
+$('comment-form').style.display=isNew? 'none':'';
+$('tab-newspot').classList.toggle('active', isNew);
+$('tab-comment').classList.toggle('active', !isNew);
+$('submit-title').textContent=isNew? 'スポットを投稿':'既存スポットへコメント';
+if(!isNew) buildSpotOptions();
+}
+function openSubmit(){ showSubmitTab('new'); $('submitview').classList.add('open');}
+function openComment(){ showSubmitTab('comment'); $('submitview').classList.add('open');}
+function openSubmitFor(name){
+showSubmitTab('comment');
+$('c-spot').value=name;
+$('submitview').classList.add('open');
+}
+$('tab-newspot').addEventListener('click', function(){ showSubmitTab('new');});
+$('tab-comment').addEventListener('click', function(){ showSubmitTab('comment');});
+$('btn-submit-map').addEventListener('click', openSubmit);
+var bsl=$('btn-submit-list'); if(bsl) bsl.addEventListener('click', openSubmit);
+var bcl=$('btn-comment-list'); if(bcl) bcl.addEventListener('click', openComment);
+$('submit-cancel').addEventListener('click', function(){ $('submitview').classList.remove('open');});
+function attachPhotoResize(input){
+if(!input) return;
+input.addEventListener('change', function(){
+var f=this.files&&this.files[0]; if(!f) return;
+var url=URL.createObjectURL(f); var img=new Image();
+img.onload=function(){
+var scale=Math.min(1, 1280/Math.max(img.width,img.height));
+var c=document.createElement('canvas');
+c.width=Math.max(1,Math.round(img.width*scale)); c.height=Math.max(1,Math.round(img.height*scale));
+c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+c.toBlob(function(b){
+if(b){ try{ var dt=new DataTransfer(); dt.items.add(new File([b],'photo.jpg',{type:'image/jpeg'})); input.files=dt.files;}catch(e){}}
+URL.revokeObjectURL(url);
+},'image/jpeg',0.85);
+};
+img.src=url;
+});
+}
+attachPhotoResize($('s-photo'));
+attachPhotoResize($('c-photo'));
+$('submit-form').addEventListener('submit', function(){
+var btn=$('s-send'); btn.disabled=true; btn.textContent='送信中…';
+});
+$('comment-form').addEventListener('submit', function(){
+var btn=$('c-send'); btn.disabled=true; btn.textContent='送信中…';
+});
+if(/[?&]posted=1/.test(location.search)){
+setTimeout(function(){ toast('投稿ありがとうございます。確認後に公開されます');}, 600);
+try{ history.replaceState(null,'',location.pathname);}catch(e){}
+}
+function haversine(a,b,c,d){ var R=6371, rad=Math.PI/180, dLat=(c-a)*rad, dLng=(d-b)*rad;
+var h=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a*rad)*Math.cos(c*rad)*Math.sin(dLng/2)*Math.sin(dLng/2);
+return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));}
+function distOf(s){ if(!myLoc||s.lat==null||s.lng==null) return null; return haversine(myLoc.lat,myLoc.lng,s.lat,s.lng);}
+function distText(s){ var d=distOf(s); if(d==null) return ''; return '現在地から約 '+(d<10? d.toFixed(1): Math.round(d))+' km';}
+function routeSpan(s){ var d=distText(s); if(!d) return ''; return '<span data-route="'+s.id+'">'+d+'</span>'; }
+var routeCache={};
+function fmtDur(sec){ var m=Math.round(sec/60); if(m<60) return '約'+m+'分'; var h=Math.floor(m/60), mm=m%60; return '約'+h+'時間'+(mm? mm+'分':''); }
+function applyRoute(id, text){ if(!text) return; Array.prototype.forEach.call(document.querySelectorAll('[data-route="'+id+'"]'), function(el){ el.textContent=text; }); layoutMapFabs(); }
+function requestRoute(s){
+if(!myLoc||s.lat==null||s.lng==null) return;
+var key=s.id+'@'+myLoc.lat.toFixed(3)+','+myLoc.lng.toFixed(3);
+if(routeCache[key]==='loading') return;
+if(routeCache[key]){ applyRoute(s.id, routeCache[key]); return; }
+routeCache[key]='loading';
+fetch('https://router.project-osrm.org/route/v1/driving/'+myLoc.lng+','+myLoc.lat+';'+s.lng+','+s.lat+'?overview=false')
+.then(function(r){ return r.json(); })
+.then(function(j){
+if(j&&j.routes&&j.routes[0]){ var t='車で'+fmtDur(j.routes[0].duration)+'（約'+Math.round(j.routes[0].distance/1000)+'km）'; routeCache[key]=t; applyRoute(s.id,t); }
+else routeCache[key]='';
+}).catch(function(){ routeCache[key]=''; });
+}
+function isFav(id){ return favs.indexOf(id)>=0;}
+function toggleFav(id){ var i=favs.indexOf(id); if(i>=0) favs.splice(i,1); else favs.push(id); saveFavs(favs);}
+
+/* ---------- 地図タイル（レイヤーレジストリ） ----------
+   タイルのURLと出典はここで一元管理する。
+   将来レイヤー（淡色地図・写真など）を追加する場合は MAP_LAYERS に項目を足し、
+   MAP_LAYER_ID を切り替えるだけでよい（切替UIは未実装）。
+   出典は国土地理院「地理院タイル一覧」（https://maps.gsi.go.jp/development/ichiran.html）の要件に基づく：
+   - 基本出典「地理院タイル」＋地理院タイル一覧ページへのリンクを常時表示する
+   - 標準地図のズーム5〜8（データソース：小縮尺地図（500万分1））では、
+     GEBCO・海上保安庁許可・VMAP0 の追加出典を併記する
+   - 標準地図のズーム2〜4は全球タイル（データソース：地球地図（標高））で、追加出典は不要
+   - 淡色地図のズーム5〜8（データソース：小縮尺地図（500万分1））では、
+     VMAP0 の追加出典のみを併記する（GEBCO・海上保安庁許可は不要）
+   - 淡色地図のズーム2〜8全球タイル（データソース：Vector Map Level 0）でも
+     VMAP0 の追加出典が必要なため、淡色地図ではズーム2〜8を通して VMAP0 を表示する
+   - 淡色地図のズーム9以上は追加出典なし
+   - 淡色地図（ソフト）は淡色地図と同一タイル・同一出典で、タイルレイヤーの
+     コンテナにだけ CSS フィルタ（彩度・コントラスト・明度）を適用し、
+     地名・道路の主張を弱めたもの。タイル画像そのものは加工していないため
+     出典条件は淡色地図と同一。フィルタはレジストリの tileClass で切り替える。
+   現在の選択は palesoft（淡色地図（ソフト）・ローカル試作）。
+   調整なしの淡色地図に戻す場合は 'pale'、標準地図に戻す場合は 'std' に
+   MAP_LAYER_ID を戻す（どちらの定義も削除せず残してある）。 */
+var MAP_LAYERS={
+  std:{
+    name:'標準地図',
+    url:'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+    maxZoom:18,
+    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
+    extraAttribution:[
+      { minZoom:5, maxZoom:8, text:'The bathymetric contours are derived from those contained within the GEBCO Digital Atlas, published by the BODC on behalf of IOC and IHO (2003) (https://www.gebco.net) / 海上保安庁許可第292502号（水路業務法第25条に基づく類似刊行物） / Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.' }
+    ]
+  },
+  pale:{
+    name:'淡色地図',
+    url:'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+    maxZoom:18,
+    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
+    extraAttribution:[
+      { minZoom:2, maxZoom:8, text:'Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.' }
+    ]
+  },
+  palesoft:{
+    name:'淡色地図（ソフト）',
+    url:'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
+    maxZoom:18,
+    attribution:'<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>',
+    extraAttribution:[
+      { minZoom:2, maxZoom:8, text:'Shoreline data is derived from: United States. National Imagery and Mapping Agency. "Vector Map Level 0 (VMAP0)." Bethesda, MD: Denver, CO: The Agency; USGS Information Services, 1997.' }
+    ],
+    tileClass:'nm-tile-soft'
+  }
+};
+var MAP_LAYER_ID='palesoft';
+var baseLayer=null;
+var currentExtraAttr='';
+function extraAttrForZoom(def, z){
+  var out=[];
+  (def.extraAttribution||[]).forEach(function(e){ if(z>=e.minZoom && z<=e.maxZoom) out.push(e.text); });
+  return out.join(' / ');
+}
+function syncAttribution(){
+  // ズーム帯に応じて追加出典を付け替える（基本出典はタイルレイヤー側で常時表示）
+  if(!map || !map.attributionControl) return;
+  var t=extraAttrForZoom(MAP_LAYERS[MAP_LAYER_ID], map.getZoom());
+  if(t===currentExtraAttr) return;
+  if(currentExtraAttr) map.attributionControl.removeAttribution(currentExtraAttr);
+  currentExtraAttr=t;
+  if(currentExtraAttr) map.attributionControl.addAttribution(currentExtraAttr);
+}
+
+/* ---------- Map ---------- */
+var map=null;
+// 全国版：移動範囲の制限なし（日本全国を自由に移動できる）。初期表示は関西中心。
+// minZoom 4 は、スマートフォン縦画面（幅390px）でも日本全域が収まるズームの下限。
+try{
+  map=L.map('map',{minZoom:4}).setView([34.85,135.75],8);
+  /* preview-vector: ベースレイヤーは MapLibre GL（OpenFreeMap・自前スタイル）。
+     出典は GL 側コントロールを無効化し、Leaflet 側に TileJSON 公式表記を常時表示する。
+     MAP_LAYERS レジストリと syncAttribution は本プレビューでは使用しない（残置）。 */
+  baseLayer=L.maplibreGL({style:'style-naturemap.json', attributionControl:false}).addTo(map);
+  map.attributionControl.addAttribution('<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>');
+}catch(e){
+  // Leafletが読み込めない環境では地図なしで他機能を動かす
+  map={ setView:function(){return this;}, on:function(){}, getCenter:function(){return {lat:34.85,lng:135.75};},
+        invalidateSize:function(){}, removeLayer:function(){}, getZoom:function(){return 8;} };
+  $('map').innerHTML='<div style="padding:30px 18px; color:#5b6b60; font-size:14px; line-height:1.8">地図を表示できませんでした。<br>リスト表示からスポットを確認できます。</div>';
+}
+var markers={};
+var meMarker=null;
+var PIN_SVG={
+'高原':'<path d="M2.5 19.5 L9 7.5 L12.8 13 L15.5 9.5 L21.5 19.5 Z"/><circle cx="18.6" cy="5" r="1.9"/>',
+'絶景':'<path d="M5.5 16.5a6.5 6.5 0 0 1 13 0z"/><path d="M12 5.2v2M5.9 8.1l1.4 1.4M18.1 8.1l-1.4 1.4" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M3.5 19.8h17M6.5 22.3h11" stroke="#fff" stroke-width="1.7" stroke-linecap="round" fill="none"/>',
+'紅葉':'<path fill="#664d03" d="M12 22.2 L11 22.2 L11.2 14.5 C7 13.8 3.8 10.6 3.6 6.9 C3.5 4.9 4.6 3.4 6.6 3.1 C8.6 2.8 10.4 4 12 6.2 C13.6 4 15.4 2.8 17.4 3.1 C19.4 3.4 20.5 4.9 20.4 6.9 C20.2 10.6 17 13.8 12.8 14.5 L13 22.2 Z"/>',
+'夜景':'<path d="M19.8 14.2A8.3 8.3 0 1 1 9.8 4.2a6.8 6.8 0 0 0 10 10z"/><path d="M17.8 2.6l.85 1.8 2 .3-1.45 1.4.35 2-1.75-.95-1.75.95.35-2-1.45-1.4 2-.3z"/>',
+'喫煙可能喫茶店':'<path d="M4.8 10.2h11.4v3.4a5.2 5.2 0 0 1-5.2 5.2h-1a5.2 5.2 0 0 1-5.2-5.2z"/><path d="M16.2 11.2h.8a2.9 2.9 0 0 1 0 5.8h-.8v-1.9h.8a1 1 0 0 0 0-2h-.8z"/><path d="M7.4 3.4c0 1.2.9 1.5.9 2.7M11.2 3.4c0 1.2.9 1.5.9 2.7" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M4.2 21.6h12.6" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
+'お花':'<circle cx="12" cy="7.7" r="3.3"/><circle cx="16.6" cy="11" r="3.3"/><circle cx="14.8" cy="16.4" r="3.3"/><circle cx="9.2" cy="16.4" r="3.3"/><circle cx="7.4" cy="11" r="3.3"/><circle cx="12" cy="12.3" r="2.1" fill="#cf6f9d"/>',
+'雪':'<g stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M12 3.5v17M4.6 7.8l14.8 8.5M19.4 7.8L4.6 16.3"/></g><circle cx="12" cy="3.5" r="1.15"/><circle cx="12" cy="20.5" r="1.15"/><circle cx="4.6" cy="7.8" r="1.15"/><circle cx="19.4" cy="16.3" r="1.15"/><circle cx="19.4" cy="7.8" r="1.15"/><circle cx="4.6" cy="16.3" r="1.15"/>',
+'その他':'<path d="M12 2.2l4.6 6.1h-2.7l4.2 5.6h-3.5l4.1 5.4h-5.2v2.5h-3v-2.5H5.3l4.1-5.4H5.9l4.2-5.6H7.4z"/>'};
+var PIN_COLOR={'高原':'#59824b','夜景':'#565b92','絶景':'#cd8136','紅葉':'#e9b83a','お花':'#cf6f9d','雪':'#7ba7cc','喫煙可能喫茶店':'#82603a','その他':'#79816e'};
+function catBadges(s){
+var cls={'夜景':' night','絶景':' scenic','喫煙可能喫茶店':' cafe','紅葉':' momiji','お花':' flower','雪':' snow'};
+var out='<span class="badge'+(cls[s.category]||'')+'">'+esc(s.category)+'</span>';
+(s.also||[]).forEach(function(c){ out+=' <span class="badge'+(cls[c]||'')+'">'+esc(c)+'</span>'; });
+return out;
+}
+function pinIcon(s, idx){
+var col=s.category==='夜景'? PIN_COLOR['夜景']: PIN_COLOR['高原'];
+var glyph=s.category==='夜景'? PIN_SVG['夜景']: PIN_SVG['高原'];
+var svg='<svg width="36" height="44" viewBox="0 0 36 44"><path d="M18 1C9.2 1 2 8.2 2 17c0 12.3 16 25.5 16 25.5S34 29.3 34 17C34 8.2 26.8 1 18 1z" fill="'+col+'" stroke="#ffffff" stroke-width="2"/><g transform="translate(6.6,5.4) scale(0.95)" fill="#ffffff">'+glyph+'</g></svg>';
+return L.divIcon({className:'', html:svg, iconSize:[36,44], iconAnchor:[18,42]});
+}
+var mapCats=[];
+function catMatch(s, cat){
+/* カテゴリ一致ルール（リスト・マップ共通）
+   絶景は「主カテゴリが絶景／主カテゴリが高原／alsoに絶景を含む」のいずれかで一致 */
+if(cat==='絶景'){ return s.category==='絶景' || s.category==='高原' || !!(s.also && s.also.indexOf('絶景')>=0); }
+return s.category===cat || !!(s.also && s.also.indexOf(cat)>=0);
+}
+function catsMatch(s, cats){
+/* 複数選択フィルタ：選択が空なら全スポット表示、そうでなければ OR 条件 */
+if(!cats || !cats.length) return true;
+for(var i=0;i<cats.length;i++){ if(catMatch(s, cats[i])) return true; }
+return false;
+}
+function syncChips(box, attr, sel, allVal){
+Array.prototype.forEach.call(box.querySelectorAll('.chip'), function(ch){
+var v=ch.getAttribute(attr);
+ch.classList.toggle('active', v===allVal? sel.length===0 : sel.indexOf(v)>=0);
+});
+}
+function renderMarkers(){
+if(!window.L) return;
+Object.keys(markers).forEach(function(k){ map.removeLayer(markers[k]);});
+markers={};
+spots.forEach(function(s,i){
+if(s.lat==null||s.lng==null) return;
+if(!catsMatch(s, mapCats)) return;
+var m=L.marker([s.lat,s.lng],{icon:pinIcon(s,i)}).addTo(map);
+m.on('click', function(){ showMapSheet(s);});
+markers[s.id]=m;
+});
+}
+function showMapSheet(s){
+curSpot=s;
+var sh=$('map-sheet');
+var d=distText(s);
+sh.innerHTML=(s.photos&&s.photos.length? '<img src="'+s.photos[0]+'" alt="">': '<div class="noimg">'+esc(s.name.charAt(0))+'</div>')
++'<div><h3>'+esc(s.name)+'</h3><p>'+esc(s.category)+'・'+esc(s.prefecture)+(s.address?' '+esc(s.address):'')
++(s.memo? '<br>'+esc(s.memo.length>52? s.memo.slice(0,52)+'\u2026': s.memo):'')
++(s.season? '<br>\u898b\u9803\uff1a'+esc(s.season):'')
++(d? '<br><span class="dist">'+routeSpan(s)+'</span>':'')+'</p></div>'
++'<button class="go" id="sheet-go">詳細を見る</button>';
+sh.classList.add('open');
+requestRoute(s);
+$('sheet-go').addEventListener('click', function(){ openDetail(s.id);});
+layoutMapFabs();
+}
+/* シート表示中は下部ボタン類をシートの実高＋余白分だけ上へ逃がし、閉じたら元の位置に戻す。
+   シートの高さはテキスト量で変わるため固定値ではなく offsetHeight で実測する。 */
+function layoutMapFabs(){
+var sh=$('map-sheet'), sub=$('btn-submit-map'), add=$('btn-add'), loc=$('btn-locate');
+if(!sh.classList.contains('open')){
+if(sub) sub.style.bottom='';
+if(add) add.style.bottom='';
+if(loc) loc.style.bottom='';
+return;
+}
+var base=10+sh.offsetHeight+12;
+if(sub) sub.style.bottom=base+'px';
+var y=base;
+if(add && add.offsetParent!==null){ add.style.bottom=y+'px'; y+=add.offsetHeight+10; }
+if(loc) loc.style.bottom=y+'px';
+}
+window.addEventListener('resize', layoutMapFabs);
+map.on('click', function(){ $('map-sheet').classList.remove('open'); layoutMapFabs();});
+
+/* ---------- Geolocation ---------- */
+function locate(fly){
+if(!navigator.geolocation){ toast('この端末では現在地が使えません'); return;}
+toast('現在地を取得中…');
+navigator.geolocation.getCurrentPosition(function(p){
+myLoc={lat:p.coords.latitude, lng:p.coords.longitude};
+if(window.L){
+if(meMarker) map.removeLayer(meMarker);
+meMarker=L.marker([myLoc.lat,myLoc.lng],{icon:L.divIcon({className:'', html:'<div class="me-dot"></div>', iconSize:[18,18], iconAnchor:[9,9]})}).addTo(map);
+}
+if(fly) map.setView([myLoc.lat,myLoc.lng], Math.max(map.getZoom(),11));
+toast('現在地を取得しました');
+renderList();
+if(curSpot) showMapSheet(curSpot);
+}, function(){ toast('現在地を取得できませんでした');}, {enableHighAccuracy:true, timeout:10000});
+}
+$('btn-locate').addEventListener('click', function(){ locate(true);});
+$('btn-locate2').addEventListener('click', function(){ locate(false);});
+
+/* ---------- Views ---------- */
+function showView(v){
+$('tab-map').classList.toggle('active', v==='map');
+$('tab-list').classList.toggle('active', v==='list');
+$('view-map').style.display = v==='map'? 'flex':'none';
+$('view-list').classList.toggle('open', v==='list');
+if(v==='map'){ layoutMapFabs(); setTimeout(function(){ map.invalidateSize(); layoutMapFabs();},50); }
+}
+$('tab-map').addEventListener('click', function(){ showView('map');});
+$('tab-list').addEventListener('click', function(){ showView('list');});
+
+/* ---------- List ---------- */
+function filteredSpots(){
+var q=$('q').value.trim();
+var pref=$('pref-sel').value;
+var list=spots.filter(function(s){
+if(curCats.length){
+    var ok=false;
+    for(var ci=0; ci<curCats.length; ci++){
+      if(curCats[ci]==='お気に入り'){ if(isFav(s.id)){ ok=true; break; } }
+      else if(catMatch(s, curCats[ci])){ ok=true; break; }
+    }
+    if(!ok) return false;
+  }
+if(pref && s.prefecture!==pref) return false;
+if(q && (s.name+' '+(s.prefecture||'')+' '+(s.address||'')+' '+(s.memo||'')).indexOf(q)<0) return false;
+return true;
+});
+var sort=$('sort-sel').value;
+if(sort==='name') list.sort(function(a,b){ return a.name.localeCompare(b.name,'ja');});
+else if(sort==='near') list.sort(function(a,b){ var da=distOf(a), db=distOf(b); if(da==null) return 1; if(db==null) return -1; return da-db;});
+else list.sort(function(a,b){ return (b.createdAt||0)-(a.createdAt||0);});
+return list;
+}
+function renderPrefOptions(){
+var sel=$('pref-sel'), cur=sel.value, prefs={};
+spots.forEach(function(s){ if(s.prefecture) prefs[s.prefecture]=1;});
+sel.innerHTML='<option value="">府県：すべて</option>'+Object.keys(prefs).sort().map(function(p){ return '<option'+(p===cur?' selected':'')+'>'+esc(p)+'</option>';}).join('');
+}
+function renderList(){
+renderPrefOptions();
+var list=filteredSpots(), box=$('cards');
+if(!list.length){ box.innerHTML='<div class="empty">スポットがありません。<br>右下の ＋ から追加できます。</div>'; return;}
+box.innerHTML=list.map(function(s){
+var d=distText(s);
+return '<div class="card" data-id="'+s.id+'">'
++(s.photos&&s.photos.length? '<img src="'+s.photos[0]+'" alt="">': '<div class="noimg">'+esc(s.name.charAt(0))+'</div>')
++'<div class="body"><h3>'+esc(s.name)+' '+catBadges(s)+'</h3>'
++'<p>'+esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
++(s.parking? '<p>駐車場：'+esc(s.parking)+'</p>':'')
++(d? '<p class="dist">'+routeSpan(s)+'</p>':'')
++'</div><button class="favbtn'+(isFav(s.id)?' on':'')+'" data-fav="'+s.id+'">★</button></div>';
+}).join('');
+Array.prototype.forEach.call(box.querySelectorAll('.card'), function(el){
+el.addEventListener('click', function(){ openDetail(el.getAttribute('data-id'));});
+});
+Array.prototype.forEach.call(box.querySelectorAll('[data-fav]'), function(el){
+el.addEventListener('click', function(e){ e.stopPropagation(); toggleFav(el.getAttribute('data-fav')); renderList();});
+});
+list.forEach(function(s){ requestRoute(s); });
+}
+$('q').addEventListener('input', renderList);
+$('pref-sel').addEventListener('change', renderList);
+$('sort-sel').addEventListener('change', function(){
+if(this.value==='near' &&!myLoc){ toast('まず現在地を取得します'); locate(false);}
+renderList();
+});
+$('cat-chips').addEventListener('click', function(e){
+if(e.target.tagName!=='BUTTON') return;
+var c=e.target.getAttribute('data-cat');
+if(c==='すべて'){ curCats=[]; }
+else{
+var i=curCats.indexOf(c);
+if(i>=0) curCats.splice(i,1); else curCats.push(c);
+}
+syncChips(this, 'data-cat', curCats, 'すべて');
+renderList();
+});
+/* マップ側カテゴリフィルタ（ピンの表示だけを制御する独立フィルタ・複数選択式） */
+$('map-cat-chips').addEventListener('click', function(e){
+if(e.target.tagName!=='BUTTON') return;
+var c=e.target.getAttribute('data-mcat');
+if(c==='全て'){ mapCats=[]; }
+else{
+var i=mapCats.indexOf(c);
+if(i>=0) mapCats.splice(i,1); else mapCats.push(c);
+}
+syncChips(this, 'data-mcat', mapCats, '全て');
+renderMarkers();
+if(curSpot && !catsMatch(curSpot, mapCats)) $('map-sheet').classList.remove('open');
+layoutMapFabs();
+});
+
+/* ---------- Detail ---------- */
+function openDetail(id){
+var s=spots.filter(function(x){return x.id===id;})[0]; if(!s) return;
+curSpot=s; galleryIdx=0;
+var g=$('detail-gallery');
+if(s.photos&&s.photos.length){
+g.innerHTML=s.photos.map(function(p){ return '<img src="'+p+'" alt="">';}).join('')+(s.photos.length>1? '<div class="gcount" id="gcount">1 / '+s.photos.length+'</div>':'');
+g.onscroll=function(){
+var i=Math.round(g.scrollLeft/g.clientWidth);
+if(i!==galleryIdx){ galleryIdx=i; var c=$('gcount'); if(c) c.textContent=(i+1)+' / '+s.photos.length;}
+};
+} else {
+g.innerHTML='<div class="noimg">'+esc(s.name.charAt(0))+'</div>'; g.onscroll=null;
+}
+var d=distText(s);
+function kv(k,v){ return v? '<div class="kv"><b>'+k+'</b><span>'+esc(v)+'</span></div>':'';}
+var route=(s.lat!=null&&s.lng!=null)
+? 'https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng
+: 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name+' '+(s.address||''));
+$('detail-body').innerHTML='<h2>'+esc(s.name)+'</h2>'
++'<p style="color:var(--muted); margin:0 0 6px">'+catBadges(s)+' '
++esc(s.prefecture)+(s.address?' '+esc(s.address):'')+'</p>'
++(d? '<p class="dist" style="margin:4px 0">'+routeSpan(s)+'</p>':'')
++kv('駐車場', s.parking)+kv('料金', s.fee)+kv('見頃', s.season)+kv('メモ', s.memo)
++((s.lat==null)? '<p class="mini">※ 座標が未登録のため、地図ピンとルートは名前検索になります。</p>':'')
++'<div class="actions">'
++'<a class="btn primary" href="'+route+'" target="_blank" rel="noopener">Googleマップでルート</a>'
++'<button class="btn ghost" id="d-submit">📷 写真・コメントを投稿</button>'
++'</div>';
+updateDetailFav();
+requestRoute(s);
+$('detail').classList.add('open');
+$('d-submit').addEventListener('click', function(){ closeDetail(); openSubmitFor(s.name);});
+var de=$('d-edit'); if(de) de.addEventListener('click', function(){ closeDetail(); openForm(s.id);});
+var dd=$('d-del'); if(dd) dd.addEventListener('click', function(){
+if(!confirm('「'+s.name+'」を削除しますか？')) return;
+spots=spots.filter(function(x){return x.id!==s.id;}); saveSpots(spots);
+if(isFav(s.id)) toggleFav(s.id);
+closeDetail(); renderAll(); toast('削除しました');
+});
+}
+function updateDetailFav(){ $('detail-fav').textContent = curSpot && isFav(curSpot.id)? '★':'☆'; $('detail-fav').style.color = curSpot && isFav(curSpot.id)? '#f59e0b':'';}
+function closeDetail(){ $('detail').classList.remove('open');}
+$('detail-back').addEventListener('click', closeDetail);
+$('detail-fav').addEventListener('click', function(){ if(curSpot){ toggleFav(curSpot.id); updateDetailFav(); renderList();}});
+$('detail-share').addEventListener('click', function(){
+if(!curSpot) return;
+var s=curSpot;
+var link=(s.lat!=null&&s.lng!=null)? 'https://www.google.com/maps/search/?api=1&query='+s.lat+','+s.lng
+: 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name);
+var text=''+s.name+'（'+s.category+'・'+(s.prefecture||'')+(s.address?' '+s.address:'')+'）\n'+link;
+if(navigator.share){ navigator.share({title:s.name, text:text}).catch(function(){});}
+else if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){ toast('共有テキストをコピーしました');});}
+else { toast('この端末では共有が使えません');}
+});
+
+/* ---------- Form ---------- */
+function renderPhotoPrev(){
+$('photo-prev').innerHTML=formPhotos.map(function(p,i){
+return '<figure><img src="'+p+'"><button type="button" data-del="'+i+'">×</button></figure>';
+}).join('');
+Array.prototype.forEach.call($('photo-prev').querySelectorAll('[data-del]'), function(b){
+b.addEventListener('click', function(){ formPhotos.splice(+b.getAttribute('data-del'),1); renderPhotoPrev();});
+});
+}
+function openForm(id){
+editingId=id||null;
+var s=id? spots.filter(function(x){return x.id===id;})[0]: null;
+$('form-title').textContent = s? 'スポットを編集':'スポットを追加';
+$('f-name').value=s? s.name:''; $('f-cat').value=s? s.category:'高原';
+$('f-pref').value=s? (s.prefecture||''):''; $('f-addr').value=s? (s.address||''):'';
+$('f-lat').value=s&&s.lat!=null? s.lat:''; $('f-lng').value=s&&s.lng!=null? s.lng:'';
+$('f-parking').value=s? (s.parking||''):''; $('f-fee').value=s? (s.fee||''):'';
+$('f-season').value=s? (s.season||''):''; $('f-memo').value=s? (s.memo||''):'';
+formPhotos=s&&s.photos? s.photos.slice():[];
+renderPhotoPrev();
+$('formview').classList.add('open'); $('savebar').classList.add('open');
+}
+function closeForm(){ $('formview').classList.remove('open'); $('savebar').classList.remove('open');}
+$('btn-add').addEventListener('click', function(){ openForm(null);});
+$('form-cancel').addEventListener('click', closeForm);
+$('coord-lookup').addEventListener('click', function(){
+var n=$('f-name').value.trim();
+if(n) this.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n);
+});
+$('use-myloc').addEventListener('click', function(e){
+e.preventDefault();
+if(myLoc){ $('f-lat').value=myLoc.lat.toFixed(6); $('f-lng').value=myLoc.lng.toFixed(6); toast('現在地を入力しました');}
+else { toast('先にマップで現在地ボタンを押してください');}
+});
+/* map pick */
+$('pick-on-map').addEventListener('click', function(e){
+e.preventDefault();
+closeForm(); showView('map');
+$('crosshair').classList.add('open'); $('pickbar').classList.add('open');
+});
+$('pick-cancel').addEventListener('click', function(){
+$('crosshair').classList.remove('open'); $('pickbar').classList.remove('open');
+$('formview').classList.add('open'); $('savebar').classList.add('open');
+});
+$('pick-ok').addEventListener('click', function(){
+var c=map.getCenter();
+$('crosshair').classList.remove('open'); $('pickbar').classList.remove('open');
+$('formview').classList.add('open'); $('savebar').classList.add('open');
+$('f-lat').value=c.lat.toFixed(6); $('f-lng').value=c.lng.toFixed(6);
+toast('位置を設定しました');
+});
+/* photo input: resize then store */
+$('f-photos').addEventListener('change', function(){
+var files=Array.prototype.slice.call(this.files||[]);
+if(!files.length) return;
+var room=4-formPhotos.length;
+if(room<=0){ toast('写真は最大4枚までです'); return;}
+files.slice(0,room).forEach(function(f){
+var img=new Image();
+img.onload=function(){
+var max=1024, w=img.width, h=img.height;
+if(w>max||h>max){ var r=max/Math.max(w,h); w=Math.round(w*r); h=Math.round(h*r);}
+var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+cv.getContext('2d').drawImage(img,0,0,w,h);
+formPhotos.push(cv.toDataURL('image/jpeg',0.82));
+renderPhotoPrev();
+URL.revokeObjectURL(img.src);
+};
+img.src=URL.createObjectURL(f);
+});
+this.value='';
+});
+/* 経度を -180〜180 の正規範囲へ正規化する。地図を横方向に何周も移動した状態で
+   ピッカー確定すると getCenter() の経度が範囲外（例：495）になるため、保存時に
+   ここで正規化する。範囲内の値はそのまま返す（通常の入力には影響しない）。
+   180 は -180 に正規化される（同一の経線）。緯度には適用しない。 */
+function normLng(v){ if(v>=-180 && v<180) return v; return ((v+180)%360+360)%360-180; }
+$('form-save').addEventListener('click', function(){
+var name=$('f-name').value.trim();
+if(!name){ toast('スポット名を入力してください'); return;}
+var lat=$('f-lat').value===''? null: parseFloat($('f-lat').value);
+var lng=$('f-lng').value===''? null: parseFloat($('f-lng').value);
+var data={ name:name, category:$('f-cat').value, prefecture:$('f-pref').value, address:$('f-addr').value.trim(),
+lat:isNaN(lat)? null:lat, lng:isNaN(lng)? null:normLng(lng), parking:$('f-parking').value.trim(), fee:$('f-fee').value.trim(),
+season:$('f-season').value.trim(), memo:$('f-memo').value.trim(), photos:formPhotos.slice()};
+if(editingId){
+spots=spots.map(function(s){ return s.id===editingId? Object.assign({}, s, data):s;});
+toast('更新しました');
+} else {
+data.id='s'+Date.now().toString(36); data.createdAt=Date.now();
+spots.push(data); toast('追加しました');
+}
+try{ saveSpots(spots);}catch(e){ toast('保存容量がいっぱいです。写真を減らしてください'); return;}
+closeForm(); renderAll();
+});
+
+/* ---------- Init ---------- */
+function renderAll(){ renderMarkers(); renderList();}
+renderAll();
+/* preview-vector: Service Worker は登録しない（本番SWと競合させないため無効化） */
+})();
+</script>
+</body>
+</html>
