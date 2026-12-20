@@ -134,6 +134,68 @@ textarea{min-height:74px; resize:vertical}
 #toast{position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:rgba(24,38,28,.93); color:#fdf6e0; padding:10px 18px; border-radius:999px; font-size:13.5px; z-index:4000; display:none; white-space:nowrap}
 .hidden{display:none!important}
 </style>
+<!-- === アクセス解析（Abacus・無料/アカウント不要）開始 === -->
+<script>
+(function(){
+  var NS='naturemap-tel24nori';
+  var API='https://abacus.jasoncameron.dev';
+  var variant=(location.pathname.indexOf('/public/')>=0)?'public'
+    :((window.Capacitor||location.protocol==='capacitor:'||location.protocol==='file:')?'native':'edit');
+  function hit(key,flagStorage,flagKey){
+    try{
+      fetch(API+'/hit/'+NS+'/'+key,{cache:'no-store',keepalive:true})
+        .then(function(r){ if(r.ok&&flagStorage){try{flagStorage.setItem(flagKey,'1');}catch(e){}} })
+        .catch(function(){});
+    }catch(e){}
+  }
+  function flagged(storage,key){ try{return !!storage.getItem(key);}catch(e){return false;} }
+  /* #stats で開いたときは数えず、数字だけ表示する */
+  if(location.hash==='#stats'){
+    document.addEventListener('DOMContentLoaded',function(){
+      var rows=[
+        ['public-pv','公開版 開いた回数（セッション単位）'],
+        ['public-unique','公開版 初めて開いた人数（端末単位）'],
+        ['public-standalone','公開版 ホーム画面から開いた回数'],
+        ['public-standalone-unique','公開版 ホーム画面追加した人数の目安（端末単位）'],
+        ['public-installed','公開版 インストール完了イベント（Android等）'],
+        ['edit-pv','編集版 開いた回数'],
+        ['native-pv','ネイティブ版 開いた回数']
+      ];
+      var box=document.createElement('div');
+      box.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(18,36,26,.96);color:#fdf6e0;padding:28px 20px;font-size:15px;line-height:2;overflow:auto';
+      box.innerHTML='<h2 style="margin:0 0 12px;font-size:18px">natureMAP アクセス数</h2><div id="nm-stats-rows">読み込み中…</div>'
+        +'<p style="font-size:12px;opacity:.75;line-height:1.6">2026-12-20に計測開始。それ以前の分は含まれません。'
+        +'iPhoneではホーム画面追加そのものは検知できないため、「ホーム画面から開いた」人数を目安にしています。</p>';
+      document.body.appendChild(box);
+      var out=[];
+      rows.forEach(function(row,i){
+        fetch(API+'/get/'+NS+'/'+row[0],{cache:'no-store'})
+          .then(function(r){ return r.ok?r.json():{value:0}; })
+          .catch(function(){ return {value:'取得失敗'}; })
+          .then(function(d){
+            out[i]='<div>'+row[1]+'：<b>'+d.value+'</b></div>';
+            var el=document.getElementById('nm-stats-rows');
+            if(el) el.innerHTML=rows.map(function(_,j){return out[j]||'<div>…</div>';}).join('');
+          });
+      });
+    });
+    return;
+  }
+  /* 開いた回数（同じタブでの再読み込みは数えない） */
+  if(!flagged(sessionStorage,'nm-pv-'+variant)) hit(variant+'-pv',sessionStorage,'nm-pv-'+variant);
+  /* 初めて開いた人数（端末・ブラウザ単位） */
+  if(!flagged(localStorage,'nm-unique-'+variant)) hit(variant+'-unique',localStorage,'nm-unique-'+variant);
+  /* ホーム画面（standalone）から開いたか */
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+  if(standalone){
+    if(!flagged(sessionStorage,'nm-sa-'+variant)) hit(variant+'-standalone',sessionStorage,'nm-sa-'+variant);
+    if(!flagged(localStorage,'nm-sau-'+variant)) hit(variant+'-standalone-unique',localStorage,'nm-sau-'+variant);
+  }
+  /* インストール完了（Android/PC Chrome等。iPhone Safariでは発火しない） */
+  window.addEventListener('appinstalled',function(){ hit(variant+'-installed',null,null); });
+})();
+</script>
+<!-- === アクセス解析 終了 === -->
 </head>
 <body>
 <header>
